@@ -1,0 +1,895 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>K8 Design Build</title>
+<meta name="description" content="K8 Design Build: design funcțional și execuție completă, cu control total asupra procesului și bugetului.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=IBM+Plex+Mono:wght@400;500&family=Montserrat:wght@300;400;500;600&display=swap">
+<script>document.documentElement.classList.add('js');</script>
+<style>
+/* Layout: șase scene fixate (poster, manifest, șină orizontală, galerie circulară, dosar, peisaj),
+   apoi trei benzi normale (portofoliu, servicii, contact). Toată mișcarea = variabile CSS pe :root,
+   scrise de UN singur handler de scroll. */
+:root {
+  --ink: #15130F; --loam: #0E0D0B; --cream: #EFE8D8; --paper: #F7F2E6;
+  --gold: #D4AF37; --bronze: #7E5F0F; --mute: rgba(239,232,216,.66); --mute-ink: rgba(21,19,15,.62);
+  --f-display: 'Barlow Condensed', 'Arial Narrow', 'Impact', sans-serif;
+  --f-body: 'Montserrat', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --f-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  --hero-type-y: 0px; --hero-type-scale: 1; --hero-type-alpha: 1; --meta-alpha: 1;
+  --manifesto-wipe: 0%; --manifesto-scale: 1;
+  --rail-x: 0px; --rail-progress: 0;
+  --packet-alpha: 0; --packet-enter: 38px; --packet-scale: .78; --packet-cut: 0; --packet-meter: 0; --packet-copy-x: 28px;
+  --season-y: -4%; --season-scale: 1.1;
+  --gutter: clamp(18px, 4vw, 56px);
+  color-scheme: dark;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--loam); color: var(--cream); font-family: var(--f-body); font-weight: 400; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+a { color: inherit; }
+button { font: inherit; color: inherit; }
+img { display: block; max-width: 100%; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.mono { font-family: var(--f-mono); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; }
+.display { font-family: var(--f-display); font-weight: 400; text-transform: uppercase; line-height: .96; letter-spacing: .005em; font-size: clamp(40px, 7vw, 104px); margin: 0; text-wrap: balance; }
+:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+
+.ground-dark { background: var(--loam); color: var(--cream); }
+.ground-cream { background: var(--cream); color: var(--ink); }
+.ground-cream .mono.dim { color: var(--mute-ink); }
+.mono.dim { color: var(--mute); }
+.accent { color: var(--gold); } .ground-cream .accent { color: var(--bronze); }
+
+/* ---------- reveal per cuvânt / per atom ---------- */
+.js .w { display: inline-block; opacity: 0; transform: translateY(.42em); transition: opacity .7s ease, transform .8s cubic-bezier(.22,1,.36,1); transition-delay: calc(var(--i, 0) * 38ms); }
+.js .in .w, .js .w.in { opacity: 1; transform: none; }
+.js [data-split].in .w { opacity: 1; transform: none; }
+.js [data-rev] { opacity: 0; transform: translateY(18px); transition: opacity .7s ease, transform .8s cubic-bezier(.22,1,.36,1); }
+.js [data-rev]:not(.done) { transition-delay: var(--d, 0ms); }
+.js [data-rev].in { opacity: var(--rev-o, 1); transform: none; }
+
+/* ---------- navigație ---------- */
+.nav { position: fixed; inset: 0 0 auto 0; z-index: 60; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 16px var(--gutter); background: rgba(14,13,11,.93); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-bottom: 1px solid rgba(212,175,55,.14); transition: padding .3s ease; }
+.nav.compact { padding-block: 10px; }
+.brand { font-family: var(--f-display); font-size: 22px; letter-spacing: .06em; text-decoration: none; text-transform: uppercase; color: var(--cream); }
+.brand b { color: var(--gold); font-weight: 400; }
+.nav-links { display: flex; gap: clamp(14px, 2.4vw, 36px); align-items: center; }
+.nav-links a { text-decoration: none; padding: 6px 0; }
+.nav-links a:hover { color: var(--gold); }
+.nav-links .cta { border: 1px solid var(--gold); color: var(--gold); padding: 8px 16px; }
+.nav-links .cta:hover { background: var(--gold); color: var(--ink); }
+.menu-btn { display: none; background: none; border: 1px solid rgba(212,175,55,.5); color: var(--gold); width: 42px; height: 42px; font-size: 18px; cursor: pointer; }
+@media (max-width: 860px) {
+  .menu-btn { display: block; }
+  .nav-links { display: none; width: 100%; flex-direction: column; align-items: flex-start; gap: 14px; padding: 10px 0 6px; }
+  .nav-links.open { display: flex; }
+}
+
+/* ---------- scene fixate ---------- */
+.stage { position: relative; }
+.pin { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }
+.stage--hero { height: 280vh; height: 280svh; }
+.stage--manifesto { height: 260vh; height: 260svh; }
+.stage--rail { height: 340vh; height: 340svh; }
+.stage--gallery { height: 360vh; height: 360svh; }
+.stage--packet { height: 420vh; height: 420svh; }
+.stage--season { height: 300vh; height: 300svh; }
+
+/* 1. poster */
+#hero-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.lockup { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(10px, 2vh, 22px); text-align: center; padding: 0 4vw; transform: translateY(var(--hero-type-y)) scale(var(--hero-type-scale)); opacity: var(--hero-type-alpha); will-change: transform, opacity; }
+.lock-top { margin: 0; font-size: clamp(11px, 1.45vw, 19px); font-weight: 500; letter-spacing: .5em; text-transform: uppercase; color: var(--cream); padding-left: .5em; }
+.poster { margin: 0; font-family: var(--f-display); font-weight: 400; text-transform: uppercase; line-height: .92; color: var(--gold); white-space: nowrap;
+  font-size: min(clamp(44px, 16vw, 240px), calc(92vw / (var(--chars) * .5))); }
+.hero-meta { position: absolute; left: var(--gutter); right: var(--gutter); bottom: clamp(18px, 4vh, 40px); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; margin: 0; padding: 0; list-style: none; opacity: var(--meta-alpha); }
+.cue-scroll { position: absolute; left: 50%; bottom: clamp(56px, 10vh, 96px); transform: translateX(-50%); opacity: var(--meta-alpha); color: var(--gold); }
+
+/* 2. manifest */
+.center { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: 0 var(--gutter); }
+.manifesto { position: relative; transform: scale(var(--manifesto-scale)); transform-origin: 50% 50%; }
+.manifesto p { margin: 0; font-family: var(--f-display); text-transform: uppercase; line-height: 1.04; font-size: clamp(34px, 5.6vw, 78px); max-width: 16ch; }
+.manifesto .m-base { color: rgba(21,19,15,.34); }
+.manifesto .m-fill { position: absolute; left: 0; top: 0; width: 100%; color: var(--ink); clip-path: inset(calc(100% - var(--manifesto-wipe)) 0 0); }
+
+/* 3. șina orizontală */
+.rail-head { position: absolute; top: clamp(84px, 13vh, 130px); left: var(--gutter); right: var(--gutter); display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; }
+.rail-track { position: absolute; left: 0; top: 50%; margin-top: -4px; transform: translate(var(--rail-x), -42%); display: flex; flex-wrap: nowrap; gap: clamp(14px, 2vw, 26px); width: max-content; padding: 0 var(--gutter); will-change: transform; }
+.rcard { flex: 0 0 clamp(230px, 26vw, 330px); border: 1.5px solid var(--ink); background: var(--paper); padding: 12px 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+.rtitle { margin: 4px 0 0; font-family: var(--f-display); font-weight: 400; font-size: clamp(22px, 2.2vw, 30px); line-height: 1; text-transform: uppercase; }
+.rmeta { margin: 0; display: flex; justify-content: space-between; gap: 8px; }
+.rmeta b { color: var(--bronze); font-weight: 500; }
+.rail-meter { position: absolute; left: var(--gutter); right: var(--gutter); bottom: clamp(26px, 6vh, 56px); height: 1px; background: rgba(21,19,15,.25); }
+.rail-meter i { position: absolute; inset: -1px auto -1px 0; width: 100%; background: var(--bronze); transform-origin: 0 50%; transform: scaleX(var(--rail-progress)); }
+
+/* plăci foto cu înclinare 3D (TiltedCard) */
+.tilt { position: relative; display: block; width: 100%; padding: 0; border: 0; background: #2a2723; cursor: pointer; perspective: 800px; text-align: left; }
+.tilt-inner { position: absolute; inset: 0; transform-style: preserve-3d; will-change: transform; }
+.tilt-inner img { width: 100%; height: 100%; object-fit: cover; }
+.tilt-over { position: absolute; inset: 0; transform: translateZ(30px); display: flex; flex-direction: column; justify-content: flex-end; padding: 18px; pointer-events: none; background: linear-gradient(to top, rgba(14,13,11,.88) 0%, rgba(14,13,11,.3) 30%, rgba(14,13,11,0) 55%); }
+.tilt-tip { position: absolute; left: 0; top: 0; z-index: 4; pointer-events: none; opacity: 0; white-space: nowrap; background: var(--paper); color: var(--ink); border: 1px solid var(--ink); padding: 4px 10px; font-family: var(--f-mono); font-size: 10px; letter-spacing: .04em; will-change: transform, opacity; }
+@media (hover: none), (pointer: coarse) { .tilt-tip { display: none; } }
+.plate { aspect-ratio: 3 / 4; }
+
+/* 4. galerie circulară */
+.g-head { position: absolute; z-index: 2; top: clamp(84px, 13vh, 130px); left: var(--gutter); right: var(--gutter); display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; pointer-events: none; }
+.gallery { position: absolute; inset: 22% 0 13% 0; cursor: grab; touch-action: pan-y; }
+.gallery:active { cursor: grabbing; }
+.gallery canvas { display: block; }
+.g-count { position: absolute; left: 0; right: 0; bottom: clamp(20px, 5vh, 48px); text-align: center; margin: 0; z-index: 2; }
+.g-fallback { display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory; height: 100%; padding: 0 var(--gutter); align-items: center; }
+.g-fallback figure { flex: 0 0 min(78vw, 420px); margin: 0; scroll-snap-align: center; }
+.g-fallback img { aspect-ratio: 4/3; object-fit: cover; width: 100%; }
+.g-fallback figcaption { margin-top: 8px; }
+
+/* 5. dosarul tipărit */
+.pk-grid { position: absolute; inset: 0; display: grid; grid-template-columns: 1.05fr .95fr; gap: clamp(20px, 5vw, 80px); align-items: center; padding: clamp(84px, 12vh, 110px) var(--gutter) clamp(24px, 6vh, 56px); }
+.packet-copy { transform: translateX(var(--packet-copy-x)); min-width: 0; }
+.packet-copy .display { font-size: clamp(34px, 5.2vw, 78px); margin: 12px 0 clamp(14px, 3vh, 30px); }
+.cues { list-style: none; margin: 0; padding: 0; display: grid; gap: clamp(8px, 1.6vh, 16px); }
+.cue { display: grid; grid-template-columns: 34px 1fr; gap: 12px; --rev-o: .3; align-items: baseline; }
+.cue.on { --rev-o: 1; }
+.cue .n { font-family: var(--f-mono); font-size: 11px; color: var(--gold); letter-spacing: .1em; }
+.cue h3 { margin: 0; font-family: var(--f-display); font-weight: 400; text-transform: uppercase; font-size: clamp(20px, 2.1vw, 30px); line-height: 1.05; }
+.cue p { margin: 4px 0 0; color: var(--mute); font-size: 14px; max-width: 46ch; }
+.pk-status { margin: clamp(12px, 2.4vh, 24px) 0 10px; color: var(--gold); min-height: 1.5em; }
+.meter { height: 1px; background: rgba(239,232,216,.22); position: relative; max-width: 420px; }
+.meter i { position: absolute; inset: -1px auto -1px 0; width: 100%; background: var(--gold); transform-origin: 0 50%; transform: scaleX(var(--packet-meter)); }
+.packet-wrap { display: flex; justify-content: center; min-width: 0; }
+.packet { position: relative; width: min(100%, 400px); aspect-ratio: 3 / 4; background: var(--paper); color: var(--ink); border: 1.5px solid var(--ink); padding: clamp(12px, 1.6vw, 18px); display: flex; flex-direction: column; gap: 8px; opacity: var(--packet-alpha); transform: translateY(var(--packet-enter)) scale(var(--packet-scale)); will-change: transform, opacity; box-shadow: 0 30px 80px rgba(0,0,0,.45); }
+.pk-head { display: flex; flex-direction: column; gap: 2px; }
+.pk-name { font-family: var(--f-display); text-transform: uppercase; font-size: clamp(30px, 4.4vw, 56px); line-height: .95; }
+.pk-plate { flex: 1 1 0; min-height: 0; overflow: hidden; border: 1.5px solid var(--ink); }
+.pk-plate img { width: 100%; height: 100%; object-fit: cover; }
+.pk-foot { display: grid; gap: 2px; transform: translateY(calc(var(--packet-cut) * 12px)); }
+.pk-row { display: flex; justify-content: space-between; gap: 10px; font-family: var(--f-mono); font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; border-bottom: 1px solid rgba(21,19,15,.2); padding: 3px 0; }
+.pk-row span:last-child { text-align: right; }
+.perf { position: absolute; left: -6px; right: -6px; bottom: 21%; border-top: 2px dashed var(--ink); opacity: var(--packet-cut); transform: translateY(calc(var(--packet-cut) * 6px)); pointer-events: none; }
+@media (max-width: 760px) {
+  .pk-grid { grid-template-columns: 1fr; align-content: start; gap: 14px; padding-top: 78px; }
+  .cue p { display: none; }
+  .packet { width: min(52vw, 220px); }
+  .packet-wrap { justify-content: flex-start; }
+  .packet-copy .display { font-size: clamp(30px, 9vw, 44px); }
+}
+
+/* 6. peisaj */
+.season-canvas { position: absolute; inset: -8% -4%; width: 108%; height: 116%; transform: translateY(var(--season-y)) scale(var(--season-scale)); will-change: transform; display: block; }
+.season-content { position: absolute; left: var(--gutter); right: var(--gutter); bottom: clamp(28px, 7vh, 72px); }
+.season-content .display { max-width: 16ch; font-size: clamp(34px, 6vw, 92px); margin-bottom: clamp(18px, 4vh, 40px); }
+.chapters { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(14px, 3vw, 40px); }
+.chap { --rev-o: .3; border-top: 1.5px solid var(--ink); padding-top: 12px; }
+.chap.on { --rev-o: 1; }
+.chap h3 { margin: 8px 0 6px; font-family: var(--f-display); font-weight: 400; text-transform: uppercase; font-size: clamp(22px, 2.6vw, 38px); line-height: 1; }
+.chap p { margin: 0; font-size: 14px; max-width: 36ch; }
+@media (max-width: 760px) { .chap p { display: none; } .chapters { gap: 10px; } }
+
+/* ---------- benzi normale ---------- */
+.band { padding: clamp(64px, 11vw, 140px) var(--gutter); }
+.band-head { max-width: 1280px; margin: 0 auto clamp(24px, 4vw, 48px); display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
+.wrap { max-width: 1280px; margin: 0 auto; }
+.chips { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: clamp(22px, 3vw, 40px); }
+.chip { background: none; border: 1px solid rgba(239,232,216,.3); padding: 9px 16px; cursor: pointer; transition: border-color .2s, background .2s, color .2s; }
+.chip:hover { border-color: var(--gold); }
+.chip[aria-pressed="true"] { background: var(--gold); color: var(--ink); border-color: var(--gold); }
+.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(12px, 1.8vw, 24px); }
+@media (max-width: 900px) { .grid { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 560px) { .grid { grid-template-columns: 1fr; } }
+.gcard { aspect-ratio: 4 / 3; }
+.gcard[hidden], .gitem[hidden] { display: none; }
+.tilt-over .cat { color: var(--gold); }
+.tilt-over .ttl { display: block; margin: 4px 0 0; font-family: var(--f-display); font-weight: 400; font-size: clamp(20px, 2vw, 28px); text-transform: uppercase; line-height: 1; }
+
+.svc { width: 100%; border-collapse: collapse; }
+.svc th, .svc td { text-align: left; vertical-align: top; padding: 22px 12px 22px 0; border-top: 1.5px solid var(--ink); }
+.svc tr:last-child th, .svc tr:last-child td { border-bottom: 1.5px solid var(--ink); }
+.svc th { font-family: var(--f-display); font-weight: 400; text-transform: uppercase; font-size: clamp(24px, 3.4vw, 46px); line-height: 1; width: 38%; }
+.svc td.d { max-width: 44ch; }
+.svc td.n { text-align: right; color: var(--bronze); white-space: nowrap; }
+@media (max-width: 640px) { .svc th { width: 46%; } .svc td.d { font-size: 14px; } }
+
+.phone { display: inline-block; font-family: var(--f-display); text-decoration: none; color: var(--gold); line-height: 1; white-space: nowrap; font-size: min(clamp(44px, 15vw, 220px), calc(92vw / (var(--chars) * .5))); margin: 18px 0 6px; }
+.contact-row { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 22px; }
+.btn { display: inline-block; text-decoration: none; background: none; cursor: pointer; border: 1px solid var(--gold); color: var(--gold); padding: 11px 20px; transition: background .2s, color .2s; }
+.btn:hover, .btn.solid { background: var(--gold); color: var(--ink); }
+.footer { border-top: 1px solid rgba(239,232,216,.14); margin-top: clamp(48px, 8vw, 96px); padding-top: 22px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px 24px; }
+.footer p { margin: 0; }
+
+/* lightbox */
+.lb { position: fixed; inset: 0; z-index: 100; background: rgba(8,7,6,.96); display: none; flex-direction: column; align-items: center; justify-content: center; padding: 20px; }
+.lb.open { display: flex; }
+.lb img { max-width: 100%; max-height: 68vh; object-fit: contain; }
+.lb-cap { text-align: center; margin-top: 18px; }
+.lb-cap h4 { margin: 6px 0 4px; font-family: var(--f-display); font-weight: 400; font-size: clamp(26px, 3.4vw, 44px); text-transform: uppercase; }
+.lb-btn { position: absolute; width: 44px; height: 44px; background: rgba(14,13,11,.7); border: 1px solid rgba(239,232,216,.3); font-size: 22px; cursor: pointer; }
+.lb-btn:hover { border-color: var(--gold); color: var(--gold); }
+.lb-x { top: 16px; right: 16px; } .lb-p { left: 12px; top: 50%; margin-top: -22px; } .lb-n { right: 12px; top: 50%; margin-top: -22px; }
+
+.display, .poster, .manifesto p, .rtitle, .cue h3, .pk-name, .chap h3, .svc th, .phone, .tilt-over .ttl, .lb-cap h4, .brand { font-weight: 800; }
+
+@media (max-width: 560px) { .lock-top { letter-spacing: .26em; } .cue-scroll { display: none; } }
+
+/* ---------- mișcare redusă ---------- */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .stage { height: auto !important; }
+  .pin { position: relative; height: auto; min-height: 100vh; min-height: 100svh; }
+  .stage--hero .pin { min-height: 100svh; }
+  .rail-head, .rail-track, .rail-meter, .g-head, .gallery, .g-count, .lockup, .hero-meta, .cue-scroll, .season-content { position: relative; inset: auto; left: auto; right: auto; bottom: auto; top: auto; }
+  .rail-track { transform: none; flex-wrap: wrap; justify-content: center; width: auto; margin: 0; padding: 40px var(--gutter); }
+  .rail-head, .g-head { padding: 100px var(--gutter) 0; }
+  .rail-meter { display: none; }
+  .gallery { height: 70vh; }
+  .pk-grid { position: relative; }
+  .season-content { padding: 80px 0 40px; }
+  .js .w, .js [data-rev] { opacity: 1 !important; transform: none !important; transition: none !important; }
+  .cue, .chap { --rev-o: 1; }
+  :root { --manifesto-wipe: 100%; --packet-alpha: 1; --packet-enter: 0px; --packet-scale: 1; --packet-copy-x: 0px; --packet-meter: 1; --hero-type-alpha: 1; --meta-alpha: 1; --season-y: 0%; --season-scale: 1.08; }
+}
+</style>
+
+</head>
+<body>
+<nav class="nav" id="nav" aria-label="Principal">
+  <a class="brand" href="#top" data-rev>K8 <b>Design Build</b></a>
+  <button class="menu-btn" id="menu-btn" type="button" aria-label="Meniu" aria-expanded="false" aria-controls="nav-links">&#9776;</button>
+  <div class="nav-links mono" id="nav-links">
+    <a href="#lucrari" data-rev>Lucrări</a>
+    <a href="#galerie" data-rev>Galerie</a>
+    <a href="#proces" data-rev>Proces</a>
+    <a href="#portofoliu" data-rev>Portofoliu</a>
+    <a href="#servicii" data-rev>Servicii</a>
+    <a href="#contact" class="cta" data-rev>Contact</a>
+  </div>
+</nav>
+
+<main>
+  <!-- 1. Poster -->
+  <section class="stage stage--hero ground-dark" id="top" data-stage="hero" aria-label="K8 Design Build">
+    <div class="pin">
+      <canvas id="hero-canvas" aria-hidden="true"></canvas>
+      <div class="lockup">
+        <p class="lock-top" data-split>Design funcțional · Execuție completă</p>
+        <h1 class="poster" style="--chars:15" data-split>K8 DESIGN BUILD</h1>
+      </div>
+      <p class="cue-scroll mono">Derulează &darr;</p>
+      <ul class="hero-meta mono dim">
+        <li data-rev>Peste 20 de ani de experiență</li>
+        <li data-rev>Control total: proces și buget</li>
+        <li data-rev>079 514 147</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- 2. Manifest -->
+  <section class="stage stage--manifesto ground-cream" data-stage="manifesto" aria-label="Manifest">
+    <div class="pin center">
+      <p class="mono dim" data-rev>Cum lucrăm</p>
+      <div class="manifesto" data-split data-split-each>
+        <p class="m-base">Design funcțional și execuție completă. Tu ai control total asupra procesului și bugetului.</p>
+        <p class="m-fill" aria-hidden="true">Design funcțional și execuție completă. Tu ai control total asupra procesului și bugetului.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. Șina orizontală -->
+  <section class="stage stage--rail ground-cream" id="lucrari" data-stage="rail" aria-label="Lucrări alese">
+    <div class="pin">
+      <div class="rail-head">
+        <h2 class="display" data-split>Lucrări alese</h2>
+        <p class="mono dim" data-rev>6 din 13 &middot; derulează &rarr;</p>
+      </div>
+      <div class="rail-track" id="rail-track">
+        <article class="rcard" data-rev>
+          <button type="button" class="tilt plate" data-tilt data-amp="9" data-scale="1.05" data-open="149484879" aria-label="Deschide lucrarea Living">
+            <span class="tilt-inner"><img src="img/projects/149484879.jpg" alt="Living – Living" loading="lazy"></span>
+            <span class="tilt-tip" aria-hidden="true">Living · deschide</span>
+          </button>
+          <h3 class="rtitle" data-rev>Living</h3>
+          <p class="rmeta mono" data-rev><span>Living</span><b>Nr. 01</b></p>
+        </article>
+        <article class="rcard" data-rev>
+          <button type="button" class="tilt plate" data-tilt data-amp="9" data-scale="1.05" data-open="256034891" aria-label="Deschide lucrarea Diplomat &amp; Orange">
+            <span class="tilt-inner"><img src="img/projects/256034891.jpg" alt="Diplomat &amp; Orange – Bucătărie" loading="lazy"></span>
+            <span class="tilt-tip" aria-hidden="true">Diplomat &amp; Orange · deschide</span>
+          </button>
+          <h3 class="rtitle" data-rev>Diplomat &amp; Orange</h3>
+          <p class="rmeta mono" data-rev><span>Bucătărie</span><b>Nr. 02</b></p>
+        </article>
+        <article class="rcard" data-rev>
+          <button type="button" class="tilt plate" data-tilt data-amp="9" data-scale="1.05" data-open="256035753" aria-label="Deschide lucrarea Bold Comfort">
+            <span class="tilt-inner"><img src="img/projects/256035753.jpg" alt="Bold Comfort – Dormitor" loading="lazy"></span>
+            <span class="tilt-tip" aria-hidden="true">Bold Comfort · deschide</span>
+          </button>
+          <h3 class="rtitle" data-rev>Bold Comfort</h3>
+          <p class="rmeta mono" data-rev><span>Dormitor</span><b>Nr. 03</b></p>
+        </article>
+        <article class="rcard" data-rev>
+          <button type="button" class="tilt plate" data-tilt data-amp="9" data-scale="1.05" data-open="245754965" aria-label="Deschide lucrarea Blue Elegance">
+            <span class="tilt-inner"><img src="img/projects/245754965.jpg" alt="Blue Elegance – Living" loading="lazy"></span>
+            <span class="tilt-tip" aria-hidden="true">Blue Elegance · deschide</span>
+          </button>
+          <h3 class="rtitle" data-rev>Blue Elegance</h3>
+          <p class="rmeta mono" data-rev><span>Living</span><b>Nr. 04</b></p>
+        </article>
+        <article class="rcard" data-rev>
+          <button type="button" class="tilt plate" data-tilt data-amp="9" data-scale="1.05" data-open="243334731" aria-label="Deschide lucrarea Luxury Art Deco">
+            <span class="tilt-inner"><img src="img/projects/243334731.jpg" alt="Luxury Art Deco – Living" loading="lazy"></span>
+            <span class="tilt-tip" aria-hidden="true">Luxury Art Deco · deschide</span>
+          </button>
+          <h3 class="rtitle" data-rev>Luxury Art Deco</h3>
+          <p class="rmeta mono" data-rev><span>Living</span><b>Nr. 05</b></p>
+        </article>
+        <article class="rcard" data-rev>
+          <button type="button" class="tilt plate" data-tilt data-amp="9" data-scale="1.05" data-open="245087157" aria-label="Deschide lucrarea Camera unei adolescente">
+            <span class="tilt-inner"><img src="img/projects/245087157.jpg" alt="Camera unei adolescente – Dormitor" loading="lazy"></span>
+            <span class="tilt-tip" aria-hidden="true">Camera unei adolescente · deschide</span>
+          </button>
+          <h3 class="rtitle" data-rev>Camera unei adolescente</h3>
+          <p class="rmeta mono" data-rev><span>Dormitor</span><b>Nr. 06</b></p>
+        </article>
+      </div>
+      <div class="rail-meter" aria-hidden="true"><i></i></div>
+    </div>
+  </section>
+
+  <!-- 4. Galerie circulară WebGL -->
+  <section class="stage stage--gallery ground-dark" id="galerie" data-stage="gallery" aria-label="Toate lucrările, galerie circulară">
+    <div class="pin">
+      <div class="g-head">
+        <h2 class="display" data-split>Toate lucrările</h2>
+        <p class="mono dim" data-rev>Derulează sau trage</p>
+      </div>
+      <div class="gallery" id="gallery"></div>
+      <p class="g-count mono accent" id="g-count" aria-live="off">01 / 13</p>
+    </div>
+  </section>
+
+  <!-- 5. Dosarul tipărit -->
+  <section class="stage stage--packet ground-dark" id="proces" data-stage="packet" aria-label="Procesul de lucru">
+    <div class="pin">
+      <div class="pk-grid">
+        <div class="packet-copy">
+          <p class="mono accent" data-rev>Procesul</p>
+          <h2 class="display" data-split>De la schiță la predare</h2>
+          <ol class="cues" id="cues">
+            <li class="cue" data-rev><span class="n">01</span><div><h3>Design funcțional</h3><p>Planuri și randări gândite pentru felul în care se folosește spațiul.</p></div></li>
+            <li class="cue" data-rev><span class="n">02</span><div><h3>Buget și proces</h3><p>Control total asupra costurilor și a etapelor, de la început.</p></div></li>
+            <li class="cue" data-rev><span class="n">03</span><div><h3>Execuție completă</h3><p>Aceeași echipă duce proiectul din desen în realitate.</p></div></li>
+            <li class="cue" data-rev><span class="n">04</span><div><h3>Predare</h3><p>Spațiul gata de folosit, așa cum a fost proiectat.</p></div></li>
+          </ol>
+          <p class="pk-status mono" id="pk-status" aria-live="polite">Stadiu: în așteptare</p>
+          <div class="meter" aria-hidden="true"><i></i></div>
+        </div>
+        <div class="packet-wrap">
+          <div class="packet" aria-label="Dosar de proiect: Living">
+            <div class="pk-head">
+              <span class="mono">Dosar de proiect · K8</span>
+              <span class="pk-name">Living</span>
+            </div>
+            <div class="pk-plate"><img src="img/living-cover.jpg" alt="Living, design interior K8 Design Build"></div>
+            <div class="pk-foot">
+              <div class="pk-row"><span>Proiect</span><span id="pk-r1">—</span></div>
+              <div class="pk-row"><span>Stadiu</span><span id="pk-r2">în așteptare</span></div>
+              <div class="pk-row"><span>Echipă</span><span id="pk-r3">—</span></div>
+            </div>
+            <div class="perf" aria-hidden="true"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. Peisaj -->
+  <section class="stage stage--season ground-cream" data-stage="season" aria-label="Camerele noastre">
+    <div class="pin">
+      <canvas class="season-canvas" id="season-canvas" aria-hidden="true"></canvas>
+      <div class="season-content">
+        <h2 class="display" data-split>Fiecare cameră, pentru cine locuiește în ea</h2>
+        <div class="chapters" id="chapters">
+          <div class="chap" data-rev><span class="mono dim">Living · 4 lucrări</span><h3>Living</h3><p>Spațiul în care se adună familia, proiectat pentru uz zilnic.</p></div>
+          <div class="chap" data-rev><span class="mono dim">Dormitor · 6 lucrări</span><h3>Dormitor</h3><p>Lumină, liniște și materiale alese cu grijă.</p></div>
+          <div class="chap" data-rev><span class="mono dim">Bucătărie · 1 lucrare</span><h3>Bucătărie</h3><p>Funcțională înainte de toate: fiecare element are rostul lui.</p></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Bandă: portofoliu complet -->
+  <section class="band ground-dark" id="portofoliu" aria-label="Portofoliu complet">
+    <div class="band-head">
+      <h2 class="display" data-split>Portofoliu</h2>
+      <p class="mono dim" data-rev>Apasă o lucrare ca s-o vezi mare</p>
+    </div>
+    <div class="wrap">
+      <div class="chips mono" id="chips" role="group" aria-label="Filtrează lucrările">
+        <button type="button" class="chip" data-filter="*" aria-pressed="true">Toate (13)</button>
+        <button type="button" class="chip" data-filter="Living" aria-pressed="false">Living (4)</button>
+        <button type="button" class="chip" data-filter="Dormitor" aria-pressed="false">Dormitor (6)</button>
+        <button type="button" class="chip" data-filter="Bucătărie" aria-pressed="false">Bucătărie (1)</button>
+        <button type="button" class="chip" data-filter="Hol &amp; exterior" aria-pressed="false">Hol &amp; exterior (2)</button>
+      </div>
+      <div class="grid" id="grid">
+        <button type="button" class="tilt gcard gitem" data-rev data-tilt data-amp="8" data-scale="1.04" data-cat="Living" data-open="149484879" aria-label="Deschide lucrarea Living">
+          <span class="tilt-inner"><img src="img/projects/149484879.jpg" alt="Living – Living" loading="lazy">
+            <span class="tilt-over"><span class="mono cat">Living</span><span class="ttl">Living</span></span></span>
+          <span class="tilt-tip" aria-hidden="true">Living</span>
+        </button>
+        <button type="button" class="tilt gcard gitem" data-rev data-tilt data-amp="8" data-scale="1.04" data-cat="Dormitor" data-open="256035753" aria-label="Deschide lucrarea Bold Comfort">
+          <span class="tilt-inner"><img src="img/projects/256035753.jpg" alt="Bold Comfort – Dormitor" loading="lazy">
+            <span class="tilt-over"><span class="mono cat">Dormitor</span><span class="ttl">Bold Comfort</span></span></span>
+          <span class="tilt-tip" aria-hidden="true">Bold Comfort</span>
+        </button>
+        <button type="button" class="tilt gcard gitem" data-rev data-tilt data-amp="8" data-scale="1.04" data-cat="Bucătărie" data-open="256034891" aria-label="Deschide lucrarea Diplomat &amp; Orange">
+          <span class="tilt-inner"><img src="img/projects/256034891.jpg" alt="Diplomat &amp; Orange – Bucătărie" loading="lazy">
+            <span class="tilt-over"><span class="mono cat">Bucătărie</span><span class="ttl">Diplomat &amp; Orange</span></span></span>
+          <span class="tilt-tip" aria-hidden="true">Diplomat &amp; Orange</span>
+        </button>
+        <button type="button" class="tilt gcard gitem" data-rev data-tilt data-amp="8" data-scale="1.04" data-cat="Dormitor" data-open="256034127" aria-label="Deschide lucrarea 40 m² | Everything Fits">
+          <span class="tilt-inner"><img src="img/projects/256034127.jpg" alt="40 m² | Everything Fits – Dormitor" loading="lazy">
+            <span class="tilt-over"><span class="mono cat">Dormitor</span><span class="ttl">40 m² | Everything Fits</span></span></span>
+          <span class="tilt-tip" aria-hidden="true">40 m² | Everything Fits</span>
+        </button>
+        <button type="button" class="tilt gcard gitem" data-rev data-tilt data-amp="8" data-scale="1.04" data-cat="Living" data-open="245754965" aria-label="Deschide lucrarea Blue Elegance">
+          <span class="tilt-inner"><img src="img/projects/245754965.jpg" alt="Blue Elegance – Living" loading="lazy">
+            <span class="tilt-over"><span class="mono cat">Living</span><span class="ttl">Blue Elegance</span></span></span>
+          <span class="tilt-tip" aria-hidden="true">Blue Elegance</span>
+        </button>
+        <button type="button" class="tilt gcard gitem" data-rev data-tilt data-amp="8" data-scale="1.04" data-cat="Dormitor" data-open="245751615" aria-label="Deschide lucrarea Gravity Off">
+          <span class="tilt-inner"><img src="img/projects/245751615.jpg" alt="Gravity Off – Dormitor" loading="lazy">
+            <span class="tilt-over"><span class="mono cat">Dormitor</span><span class="ttl">Gravity Off</span></span></span>
+          <span class="tilt-tip" aria-hidden="true">Gravity Off</span>
+        </button>
+        <button type="button" class="tilt gcard gitem" data-rev data-tilt data-amp="8" data-scale="1.04" data-cat="Dormitor" data-open="245746953" aria-label="Deschide lucrarea Deep Green Identity">
+          <span class="tilt-inner"><img src="img/projects/245746953.jpg" alt="Deep Green Identity – Dormitor" loading="lazy">
+            <span class="tilt-over"><span class="mono cat">Dormitor</span><span class="ttl">Deep Green Identity</span></span></span>
+          <span class="tilt-tip" aria-hidden="true">Deep Green Identity</span>
+        </button>
+        <button type="button" class="tilt gcard gitem" data-rev data-tilt data-amp="8" data-scale="1.04" data-cat="Dormitor" data-open="245745499" aria-label="Deschide lucrarea Citrus Verde">
+          <span class="tilt-inner"><img src="img/projects/245745499.jpg" alt="Citrus Verde – Dormitor" loading="lazy">
+            <span class="tilt-over"><span class="mono cat">Dormitor</span><span class="ttl">Citrus Verde</span></span></span>
+          <span class="tilt-tip" aria-hidden="true">Citrus Verde</span>
+        </button>
+        <button type="button" class="tilt gcard gitem" data-rev data-tilt data-amp="8" data-scale="1.04" data-cat="Living" data-open="245744527" aria-label="Deschide lucrarea Când spațiul devine emoție">
+          <span class="tilt-inner"><img src="img/projects/245744527.jpg" alt="Când spațiul devine emoție – Living" loading="lazy">
+            <span class="tilt-over"><span class="mono cat">Living</span><span class="ttl">Când spațiul devine emoție</span></span></span>
+          <span class="tilt-tip" aria-hidden="true">Când spațiul devine emoție</span>
+        </button>
+        <button type="button" class="tilt gcard gitem" data-rev data-tilt data-amp="8" data-scale="1.04" data-cat="Dormitor" data-open="245087157" aria-label="Deschide lucrarea Camera unei adolescente">
+          <span class="tilt-inner"><img src="img/projects/245087157.jpg" alt="Camera unei adolescente – Dormitor" loading="lazy">
+            <span class="tilt-over"><span class="mono cat">Dormitor</span><span class="ttl">Camera unei adolescente</span></span></span>
+          <span class="tilt-tip" aria-hidden="true">Camera unei adolescente</span>
+        </button>
+        <button type="button" class="tilt gcard gitem" data-rev data-tilt data-amp="8" data-scale="1.04" data-cat="Hol &amp; exterior" data-open="243335453" aria-label="Deschide lucrarea Modernismul Clasic Sagarti">
+          <span class="tilt-inner"><img src="img/projects/243335453.jpg" alt="Modernismul Clasic Sagarti – Hol &amp; exterior" loading="lazy">
+            <span class="tilt-over"><span class="mono cat">Hol &amp; exterior</span><span class="ttl">Modernismul Clasic Sagarti</span></span></span>
+          <span class="tilt-tip" aria-hidden="true">Modernismul Clasic Sagarti</span>
+        </button>
+        <button type="button" class="tilt gcard gitem" data-rev data-tilt data-amp="8" data-scale="1.04" data-cat="Living" data-open="243334731" aria-label="Deschide lucrarea Luxury Art Deco">
+          <span class="tilt-inner"><img src="img/projects/243334731.jpg" alt="Luxury Art Deco – Living" loading="lazy">
+            <span class="tilt-over"><span class="mono cat">Living</span><span class="ttl">Luxury Art Deco</span></span></span>
+          <span class="tilt-tip" aria-hidden="true">Luxury Art Deco</span>
+        </button>
+        <button type="button" class="tilt gcard gitem" data-rev data-tilt data-amp="8" data-scale="1.04" data-cat="Hol &amp; exterior" data-open="243334397" aria-label="Deschide lucrarea Cascading Residential Architecture">
+          <span class="tilt-inner"><img src="img/projects/243334397.jpg" alt="Cascading Residential Architecture – Hol &amp; exterior" loading="lazy">
+            <span class="tilt-over"><span class="mono cat">Hol &amp; exterior</span><span class="ttl">Cascading Residential Architecture</span></span></span>
+          <span class="tilt-tip" aria-hidden="true">Cascading Residential Architecture</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Bandă: servicii -->
+  <section class="band ground-cream" id="servicii" aria-label="Servicii">
+    <div class="band-head">
+      <h2 class="display" data-split>Servicii</h2>
+      <p class="mono dim" data-rev>Design + execuție</p>
+    </div>
+    <div class="wrap">
+      <table class="svc">
+        <tbody>
+          <tr><th scope="row" data-rev>Design</th><td class="d" data-rev>Concept, planuri și randări care îmbină funcționalitatea cu estetica.</td><td class="n mono" data-rev>01</td></tr>
+          <tr><th scope="row" data-rev>Design interior</th><td class="d" data-rev>Amenajarea spațiilor: living, dormitor, bucătărie, de la materiale la mobilier.</td><td class="n mono" data-rev>02</td></tr>
+          <tr><th scope="row" data-rev>Construcții</th><td class="d" data-rev>Execuție completă, după proiect, cu materiale de calitate.</td><td class="n mono" data-rev>03</td></tr>
+          <tr><th scope="row" data-rev>Management de proiect</th><td class="d" data-rev>Control total al procesului și al bugetului, de la concept la predare.</td><td class="n mono" data-rev>04</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Bandă: contact + footer -->
+  <section class="band ground-dark" id="contact" aria-label="Contact">
+    <div class="wrap">
+      <h2 class="display" data-split>Hai să discutăm despre proiectul tău</h2>
+      <a class="phone" id="phone" href="tel:079514147" style="--chars:11" data-rev>079 514 147</a>
+      <p class="mono dim" data-rev>Sună-ne sau scrie-ne pe rețele</p>
+      <div class="contact-row mono">
+        <button class="btn solid" id="copy-phone" type="button" data-rev>Copiază numărul</button>
+        <a class="btn" href="https://www.instagram.com/k8designbuild/" target="_blank" rel="noopener" data-rev>Instagram</a>
+        <a class="btn" href="https://www.tiktok.com/@k8designbuild" target="_blank" rel="noopener" data-rev>TikTok</a>
+        <a class="btn" href="https://www.behance.net/aculinacaracal" target="_blank" rel="noopener" data-rev>Behance</a>
+      </div>
+      <div class="footer mono dim">
+        <p data-rev>K8 Design Build</p>
+        <p data-rev>Design funcțional + execuție completă</p>
+        <p data-rev>&copy; 2026 Toate drepturile rezervate</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="Lucrare">
+  <button class="lb-btn lb-x" id="lb-x" type="button" aria-label="Închide">&times;</button>
+  <button class="lb-btn lb-p" id="lb-p" type="button" aria-label="Anterioara">&#8249;</button>
+  <button class="lb-btn lb-n" id="lb-n" type="button" aria-label="Următoarea">&#8250;</button>
+  <img id="lb-img" src="" alt="">
+  <div class="lb-cap">
+    <span class="mono accent" id="lb-cat"></span>
+    <h4 id="lb-title"></h4>
+    <span class="mono dim" id="lb-count"></span>
+  </div>
+</div>
+
+<script>
+var K8Gallery=(()=>{var k=Object.defineProperty;var be=Object.getOwnPropertyDescriptor;var Te=Object.getOwnPropertyNames;var ze=Object.prototype.hasOwnProperty;var Re=(e,t)=>{for(var i in t)k(e,i,{get:t[i],enumerable:!0})},Ie=(e,t,i,s)=>{if(t&&typeof t=="object"||typeof t=="function")for(let r of Te(t))!ze.call(e,r)&&r!==i&&k(e,r,{get:()=>t[r],enumerable:!(s=be(t,r))||s.enumerable});return e};var Pe=e=>Ie(k({},"__esModule",{value:!0}),e);var ei={};Re(ei,{createGallery:()=>ti});function H(e){let t=e[0],i=e[1],s=e[2];return Math.sqrt(t*t+i*i+s*s)}function X(e,t){return e[0]=t[0],e[1]=t[1],e[2]=t[2],e}function dt(e,t,i,s){return e[0]=t,e[1]=i,e[2]=s,e}function Z(e,t,i){return e[0]=t[0]+i[0],e[1]=t[1]+i[1],e[2]=t[2]+i[2],e}function $(e,t,i){return e[0]=t[0]-i[0],e[1]=t[1]-i[1],e[2]=t[2]-i[2],e}function gt(e,t,i){return e[0]=t[0]*i[0],e[1]=t[1]*i[1],e[2]=t[2]*i[2],e}function ut(e,t,i){return e[0]=t[0]/i[0],e[1]=t[1]/i[1],e[2]=t[2]/i[2],e}function q(e,t,i){return e[0]=t[0]*i,e[1]=t[1]*i,e[2]=t[2]*i,e}function xt(e,t){let i=t[0]-e[0],s=t[1]-e[1],r=t[2]-e[2];return Math.sqrt(i*i+s*s+r*r)}function mt(e,t){let i=t[0]-e[0],s=t[1]-e[1],r=t[2]-e[2];return i*i+s*s+r*r}function K(e){let t=e[0],i=e[1],s=e[2];return t*t+i*i+s*s}function Mt(e,t){return e[0]=-t[0],e[1]=-t[1],e[2]=-t[2],e}function yt(e,t){return e[0]=1/t[0],e[1]=1/t[1],e[2]=1/t[2],e}function G(e,t){let i=t[0],s=t[1],r=t[2],n=i*i+s*s+r*r;return n>0&&(n=1/Math.sqrt(n)),e[0]=t[0]*n,e[1]=t[1]*n,e[2]=t[2]*n,e}function J(e,t){return e[0]*t[0]+e[1]*t[1]+e[2]*t[2]}function tt(e,t,i){let s=t[0],r=t[1],n=t[2],h=i[0],a=i[1],l=i[2];return e[0]=r*l-n*a,e[1]=n*h-s*l,e[2]=s*a-r*h,e}function wt(e,t,i,s){let r=t[0],n=t[1],h=t[2];return e[0]=r+s*(i[0]-r),e[1]=n+s*(i[1]-n),e[2]=h+s*(i[2]-h),e}function Et(e,t,i){let s=t[0],r=t[1],n=t[2],h=i[3]*s+i[7]*r+i[11]*n+i[15];return h=h||1,e[0]=(i[0]*s+i[4]*r+i[8]*n+i[12])/h,e[1]=(i[1]*s+i[5]*r+i[9]*n+i[13])/h,e[2]=(i[2]*s+i[6]*r+i[10]*n+i[14])/h,e}function Ft(e,t,i){let s=t[0],r=t[1],n=t[2],h=i[3]*s+i[7]*r+i[11]*n+i[15];return h=h||1,e[0]=(i[0]*s+i[4]*r+i[8]*n)/h,e[1]=(i[1]*s+i[5]*r+i[9]*n)/h,e[2]=(i[2]*s+i[6]*r+i[10]*n)/h,e}function At(e,t,i){let s=t[0],r=t[1],n=t[2];return e[0]=s*i[0]+r*i[3]+n*i[6],e[1]=s*i[1]+r*i[4]+n*i[7],e[2]=s*i[2]+r*i[5]+n*i[8],e}function vt(e,t,i){let s=t[0],r=t[1],n=t[2],h=i[0],a=i[1],l=i[2],c=i[3],o=a*n-l*r,p=l*s-h*n,f=h*r-a*s,d=a*f-l*p,g=l*o-h*f,u=h*p-a*o,x=c*2;return o*=x,p*=x,f*=x,d*=2,g*=2,u*=2,e[0]=s+o+d,e[1]=r+p+g,e[2]=n+f+u,e}var _t=(function(){let e=[0,0,0],t=[0,0,0];return function(i,s){X(e,i),X(t,s),G(e,e),G(t,t);let r=J(e,t);return r>1?0:r<-1?Math.PI:Math.acos(r)}})();function St(e,t){return e[0]===t[0]&&e[1]===t[1]&&e[2]===t[2]}var v=class e extends Array{constructor(t=0,i=t,s=t){return super(t,i,s),this}get x(){return this[0]}get y(){return this[1]}get z(){return this[2]}set x(t){this[0]=t}set y(t){this[1]=t}set z(t){this[2]=t}set(t,i=t,s=t){return t.length?this.copy(t):(dt(this,t,i,s),this)}copy(t){return X(this,t),this}add(t,i){return i?Z(this,t,i):Z(this,this,t),this}sub(t,i){return i?$(this,t,i):$(this,this,t),this}multiply(t){return t.length?gt(this,this,t):q(this,this,t),this}divide(t){return t.length?ut(this,this,t):q(this,this,1/t),this}inverse(t=this){return yt(this,t),this}len(){return H(this)}distance(t){return t?xt(this,t):H(this)}squaredLen(){return K(this)}squaredDistance(t){return t?mt(this,t):K(this)}negate(t=this){return Mt(this,t),this}cross(t,i){return i?tt(this,t,i):tt(this,this,t),this}scale(t){return q(this,this,t),this}normalize(){return G(this,this),this}dot(t){return J(this,t)}equals(t){return St(this,t)}applyMatrix3(t){return At(this,this,t),this}applyMatrix4(t){return Et(this,this,t),this}scaleRotateMatrix4(t){return Ft(this,this,t),this}applyQuaternion(t){return vt(this,this,t),this}angle(t){return _t(this,t)}lerp(t,i){return wt(this,this,t,i),this}clone(){return new e(this[0],this[1],this[2])}fromArray(t,i=0){return this[0]=t[i],this[1]=t[i+1],this[2]=t[i+2],this}toArray(t=[],i=0){return t[i]=this[0],t[i+1]=this[1],t[i+2]=this[2],t}transformDirection(t){let i=this[0],s=this[1],r=this[2];return this[0]=t[0]*i+t[4]*s+t[8]*r,this[1]=t[1]*i+t[5]*s+t[9]*r,this[2]=t[2]*i+t[6]*s+t[10]*r,this.normalize()}};var bt=new v,Le=1,Oe=1,Tt=!1,W=class{constructor(t,i={}){t.canvas||console.error("gl not passed as first argument to Geometry"),this.gl=t,this.attributes=i,this.id=Le++,this.VAOs={},this.drawRange={start:0,count:0},this.instancedCount=0,this.gl.renderer.bindVertexArray(null),this.gl.renderer.currentGeometry=null,this.glState=this.gl.renderer.state;for(let s in i)this.addAttribute(s,i[s])}addAttribute(t,i){if(this.attributes[t]=i,i.id=Oe++,i.size=i.size||1,i.type=i.type||(i.data.constructor===Float32Array?this.gl.FLOAT:i.data.constructor===Uint16Array?this.gl.UNSIGNED_SHORT:this.gl.UNSIGNED_INT),i.target=t==="index"?this.gl.ELEMENT_ARRAY_BUFFER:this.gl.ARRAY_BUFFER,i.normalized=i.normalized||!1,i.stride=i.stride||0,i.offset=i.offset||0,i.count=i.count||(i.stride?i.data.byteLength/i.stride:i.data.length/i.size),i.divisor=i.instanced||0,i.needsUpdate=!1,i.usage=i.usage||this.gl.STATIC_DRAW,i.buffer||this.updateAttribute(i),i.divisor){if(this.isInstanced=!0,this.instancedCount&&this.instancedCount!==i.count*i.divisor)return console.warn("geometry has multiple instanced buffers of different length"),this.instancedCount=Math.min(this.instancedCount,i.count*i.divisor);this.instancedCount=i.count*i.divisor}else t==="index"?this.drawRange.count=i.count:this.attributes.index||(this.drawRange.count=Math.max(this.drawRange.count,i.count))}updateAttribute(t){let i=!t.buffer;i&&(t.buffer=this.gl.createBuffer()),this.glState.boundBuffer!==t.buffer&&(this.gl.bindBuffer(t.target,t.buffer),this.glState.boundBuffer=t.buffer),i?this.gl.bufferData(t.target,t.data,t.usage):this.gl.bufferSubData(t.target,0,t.data),t.needsUpdate=!1}setIndex(t){this.addAttribute("index",t)}setDrawRange(t,i){this.drawRange.start=t,this.drawRange.count=i}setInstancedCount(t){this.instancedCount=t}createVAO(t){this.VAOs[t.attributeOrder]=this.gl.renderer.createVertexArray(),this.gl.renderer.bindVertexArray(this.VAOs[t.attributeOrder]),this.bindAttributes(t)}bindAttributes(t){t.attributeLocations.forEach((i,{name:s,type:r})=>{if(!this.attributes[s]){console.warn(`active attribute ${s} not being supplied`);return}let n=this.attributes[s];this.gl.bindBuffer(n.target,n.buffer),this.glState.boundBuffer=n.buffer;let h=1;r===35674&&(h=2),r===35675&&(h=3),r===35676&&(h=4);let a=n.size/h,l=h===1?0:h*h*4,c=h===1?0:h*4;for(let o=0;o<h;o++)this.gl.vertexAttribPointer(i+o,a,n.type,n.normalized,n.stride+l,n.offset+o*c),this.gl.enableVertexAttribArray(i+o),this.gl.renderer.vertexAttribDivisor(i+o,n.divisor)}),this.attributes.index&&this.gl.bindBuffer(this.gl.ELEMENT_ARRAY_BUFFER,this.attributes.index.buffer)}draw({program:t,mode:i=this.gl.TRIANGLES}){var r;this.gl.renderer.currentGeometry!==`${this.id}_${t.attributeOrder}`&&(this.VAOs[t.attributeOrder]||this.createVAO(t),this.gl.renderer.bindVertexArray(this.VAOs[t.attributeOrder]),this.gl.renderer.currentGeometry=`${this.id}_${t.attributeOrder}`),t.attributeLocations.forEach((n,{name:h})=>{let a=this.attributes[h];a.needsUpdate&&this.updateAttribute(a)});let s=2;((r=this.attributes.index)==null?void 0:r.type)===this.gl.UNSIGNED_INT&&(s=4),this.isInstanced?this.attributes.index?this.gl.renderer.drawElementsInstanced(i,this.drawRange.count,this.attributes.index.type,this.attributes.index.offset+this.drawRange.start*s,this.instancedCount):this.gl.renderer.drawArraysInstanced(i,this.drawRange.start,this.drawRange.count,this.instancedCount):this.attributes.index?this.gl.drawElements(i,this.drawRange.count,this.attributes.index.type,this.attributes.index.offset+this.drawRange.start*s):this.gl.drawArrays(i,this.drawRange.start,this.drawRange.count)}getPosition(){let t=this.attributes.position;if(t.data)return t;if(!Tt)return console.warn("No position buffer data found to compute bounds"),Tt=!0}computeBoundingBox(t){t||(t=this.getPosition());let i=t.data,s=t.size;this.bounds||(this.bounds={min:new v,max:new v,center:new v,scale:new v,radius:1/0});let r=this.bounds.min,n=this.bounds.max,h=this.bounds.center,a=this.bounds.scale;r.set(1/0),n.set(-1/0);for(let l=0,c=i.length;l<c;l+=s){let o=i[l],p=i[l+1],f=i[l+2];r.x=Math.min(o,r.x),r.y=Math.min(p,r.y),r.z=Math.min(f,r.z),n.x=Math.max(o,n.x),n.y=Math.max(p,n.y),n.z=Math.max(f,n.z)}a.sub(n,r),h.add(r,n).divide(2)}computeBoundingSphere(t){t||(t=this.getPosition());let i=t.data,s=t.size;this.bounds||this.computeBoundingBox(t);let r=0;for(let n=0,h=i.length;n<h;n+=s)bt.fromArray(i,n),r=Math.max(r,this.bounds.center.squaredDistance(bt));this.bounds.radius=Math.sqrt(r)}remove(){for(let t in this.VAOs)this.gl.renderer.deleteVertexArray(this.VAOs[t]),delete this.VAOs[t];for(let t in this.attributes)this.gl.deleteBuffer(this.attributes[t].buffer),delete this.attributes[t]}};var Ve=1,zt={},L=class{constructor(t,{vertex:i,fragment:s,uniforms:r={},transparent:n=!1,cullFace:h=t.BACK,frontFace:a=t.CCW,depthTest:l=!0,depthWrite:c=!0,depthFunc:o=t.LESS}={}){t.canvas||console.error("gl not passed as first argument to Program"),this.gl=t,this.uniforms=r,this.id=Ve++,i||console.warn("vertex shader not supplied"),s||console.warn("fragment shader not supplied"),this.transparent=n,this.cullFace=h,this.frontFace=a,this.depthTest=l,this.depthWrite=c,this.depthFunc=o,this.blendFunc={},this.blendEquation={},this.transparent&&!this.blendFunc.src&&(this.gl.renderer.premultipliedAlpha?this.setBlendFunc(this.gl.ONE,this.gl.ONE_MINUS_SRC_ALPHA):this.setBlendFunc(this.gl.SRC_ALPHA,this.gl.ONE_MINUS_SRC_ALPHA));let p=t.createShader(t.VERTEX_SHADER);t.shaderSource(p,i),t.compileShader(p),t.getShaderInfoLog(p)!==""&&console.warn(`${t.getShaderInfoLog(p)}
+Vertex Shader
+${Rt(i)}`);let f=t.createShader(t.FRAGMENT_SHADER);if(t.shaderSource(f,s),t.compileShader(f),t.getShaderInfoLog(f)!==""&&console.warn(`${t.getShaderInfoLog(f)}
+Fragment Shader
+${Rt(s)}`),this.program=t.createProgram(),t.attachShader(this.program,p),t.attachShader(this.program,f),t.linkProgram(this.program),!t.getProgramParameter(this.program,t.LINK_STATUS))return console.warn(t.getProgramInfoLog(this.program));t.deleteShader(p),t.deleteShader(f),this.uniformLocations=new Map;let d=t.getProgramParameter(this.program,t.ACTIVE_UNIFORMS);for(let x=0;x<d;x++){let m=t.getActiveUniform(this.program,x);this.uniformLocations.set(m,t.getUniformLocation(this.program,m.name));let E=m.name.match(/(\w+)/g);m.uniformName=E[0],E.length===3?(m.isStructArray=!0,m.structIndex=Number(E[1]),m.structProperty=E[2]):E.length===2&&isNaN(Number(E[1]))&&(m.isStruct=!0,m.structProperty=E[1])}this.attributeLocations=new Map;let g=[],u=t.getProgramParameter(this.program,t.ACTIVE_ATTRIBUTES);for(let x=0;x<u;x++){let m=t.getActiveAttrib(this.program,x),E=t.getAttribLocation(this.program,m.name);E!==-1&&(g[E]=m.name,this.attributeLocations.set(m,E))}this.attributeOrder=g.join("")}setBlendFunc(t,i,s,r){this.blendFunc.src=t,this.blendFunc.dst=i,this.blendFunc.srcAlpha=s,this.blendFunc.dstAlpha=r,t&&(this.transparent=!0)}setBlendEquation(t,i){this.blendEquation.modeRGB=t,this.blendEquation.modeAlpha=i}applyState(){this.depthTest?this.gl.renderer.enable(this.gl.DEPTH_TEST):this.gl.renderer.disable(this.gl.DEPTH_TEST),this.cullFace?this.gl.renderer.enable(this.gl.CULL_FACE):this.gl.renderer.disable(this.gl.CULL_FACE),this.blendFunc.src?this.gl.renderer.enable(this.gl.BLEND):this.gl.renderer.disable(this.gl.BLEND),this.cullFace&&this.gl.renderer.setCullFace(this.cullFace),this.gl.renderer.setFrontFace(this.frontFace),this.gl.renderer.setDepthMask(this.depthWrite),this.gl.renderer.setDepthFunc(this.depthFunc),this.blendFunc.src&&this.gl.renderer.setBlendFunc(this.blendFunc.src,this.blendFunc.dst,this.blendFunc.srcAlpha,this.blendFunc.dstAlpha),this.gl.renderer.setBlendEquation(this.blendEquation.modeRGB,this.blendEquation.modeAlpha)}use({flipFaces:t=!1}={}){let i=-1;this.gl.renderer.state.currentProgram===this.id||(this.gl.useProgram(this.program),this.gl.renderer.state.currentProgram=this.id),this.uniformLocations.forEach((r,n)=>{let h=n.uniformName,a=this.uniforms[h];if(n.isStruct&&(a=a[n.structProperty],h+=`.${n.structProperty}`),n.isStructArray&&(a=a[n.structIndex][n.structProperty],h+=`[${n.structIndex}].${n.structProperty}`),!a)return It(`Active uniform ${h} has not been supplied`);if(a&&a.value===void 0)return It(`${h} uniform is missing a value parameter`);if(a.value.texture)return i=i+1,a.value.update(i),et(this.gl,n.type,r,i);if(a.value.length&&a.value[0].texture){let l=[];return a.value.forEach(c=>{i=i+1,c.update(i),l.push(i)}),et(this.gl,n.type,r,l)}et(this.gl,n.type,r,a.value)}),this.applyState(),t&&this.gl.renderer.setFrontFace(this.frontFace===this.gl.CCW?this.gl.CW:this.gl.CCW)}remove(){this.gl.deleteProgram(this.program)}};function et(e,t,i,s){s=s.length?Be(s):s;let r=e.renderer.state.uniformLocations.get(i);if(s.length)if(r===void 0||r.length!==s.length)e.renderer.state.uniformLocations.set(i,s.slice(0));else{if(Ue(r,s))return;r.set?r.set(s):Ne(r,s),e.renderer.state.uniformLocations.set(i,r)}else{if(r===s)return;e.renderer.state.uniformLocations.set(i,s)}switch(t){case 5126:return s.length?e.uniform1fv(i,s):e.uniform1f(i,s);case 35664:return e.uniform2fv(i,s);case 35665:return e.uniform3fv(i,s);case 35666:return e.uniform4fv(i,s);case 35670:case 5124:case 35678:case 35680:return s.length?e.uniform1iv(i,s):e.uniform1i(i,s);case 35671:case 35667:return e.uniform2iv(i,s);case 35672:case 35668:return e.uniform3iv(i,s);case 35673:case 35669:return e.uniform4iv(i,s);case 35674:return e.uniformMatrix2fv(i,!1,s);case 35675:return e.uniformMatrix3fv(i,!1,s);case 35676:return e.uniformMatrix4fv(i,!1,s)}}function Rt(e){let t=e.split(`
+`);for(let i=0;i<t.length;i++)t[i]=i+1+": "+t[i];return t.join(`
+`)}function Be(e){let t=e.length,i=e[0].length;if(i===void 0)return e;let s=t*i,r=zt[s];r||(zt[s]=r=new Float32Array(s));for(let n=0;n<t;n++)r.set(e[n],n*i);return r}function Ue(e,t){if(e.length!==t.length)return!1;for(let i=0,s=e.length;i<s;i++)if(e[i]!==t[i])return!1;return!0}function Ne(e,t){for(let i=0,s=e.length;i<s;i++)e[i]=t[i]}var it=0;function It(e){it>100||(console.warn(e),it++,it>100&&console.warn("More than 100 program warnings - stopping logs."))}var st=new v,De=1,N=class{constructor({canvas:t=document.createElement("canvas"),width:i=300,height:s=150,dpr:r=1,alpha:n=!1,depth:h=!0,stencil:a=!1,antialias:l=!1,premultipliedAlpha:c=!1,preserveDrawingBuffer:o=!1,powerPreference:p="default",autoClear:f=!0,webgl:d=2}={}){let g={alpha:n,depth:h,stencil:a,antialias:l,premultipliedAlpha:c,preserveDrawingBuffer:o,powerPreference:p};this.dpr=r,this.alpha=n,this.color=!0,this.depth=h,this.stencil=a,this.premultipliedAlpha=c,this.autoClear=f,this.id=De++,d===2&&(this.gl=t.getContext("webgl2",g)),this.isWebgl2=!!this.gl,this.gl||(this.gl=t.getContext("webgl",g)),this.gl||console.error("unable to create webgl context"),this.gl.renderer=this,this.setSize(i,s),this.state={},this.state.blendFunc={src:this.gl.ONE,dst:this.gl.ZERO},this.state.blendEquation={modeRGB:this.gl.FUNC_ADD},this.state.cullFace=null,this.state.frontFace=this.gl.CCW,this.state.depthMask=!0,this.state.depthFunc=this.gl.LESS,this.state.premultiplyAlpha=!1,this.state.flipY=!1,this.state.unpackAlignment=4,this.state.framebuffer=null,this.state.viewport={x:0,y:0,width:null,height:null},this.state.textureUnits=[],this.state.activeTextureUnit=0,this.state.boundBuffer=null,this.state.uniformLocations=new Map,this.state.currentProgram=null,this.extensions={},this.isWebgl2?(this.getExtension("EXT_color_buffer_float"),this.getExtension("OES_texture_float_linear")):(this.getExtension("OES_texture_float"),this.getExtension("OES_texture_float_linear"),this.getExtension("OES_texture_half_float"),this.getExtension("OES_texture_half_float_linear"),this.getExtension("OES_element_index_uint"),this.getExtension("OES_standard_derivatives"),this.getExtension("EXT_sRGB"),this.getExtension("WEBGL_depth_texture"),this.getExtension("WEBGL_draw_buffers")),this.getExtension("WEBGL_compressed_texture_astc"),this.getExtension("EXT_texture_compression_bptc"),this.getExtension("WEBGL_compressed_texture_s3tc"),this.getExtension("WEBGL_compressed_texture_etc1"),this.getExtension("WEBGL_compressed_texture_pvrtc"),this.getExtension("WEBKIT_WEBGL_compressed_texture_pvrtc"),this.vertexAttribDivisor=this.getExtension("ANGLE_instanced_arrays","vertexAttribDivisor","vertexAttribDivisorANGLE"),this.drawArraysInstanced=this.getExtension("ANGLE_instanced_arrays","drawArraysInstanced","drawArraysInstancedANGLE"),this.drawElementsInstanced=this.getExtension("ANGLE_instanced_arrays","drawElementsInstanced","drawElementsInstancedANGLE"),this.createVertexArray=this.getExtension("OES_vertex_array_object","createVertexArray","createVertexArrayOES"),this.bindVertexArray=this.getExtension("OES_vertex_array_object","bindVertexArray","bindVertexArrayOES"),this.deleteVertexArray=this.getExtension("OES_vertex_array_object","deleteVertexArray","deleteVertexArrayOES"),this.drawBuffers=this.getExtension("WEBGL_draw_buffers","drawBuffers","drawBuffersWEBGL"),this.parameters={},this.parameters.maxTextureUnits=this.gl.getParameter(this.gl.MAX_COMBINED_TEXTURE_IMAGE_UNITS),this.parameters.maxAnisotropy=this.getExtension("EXT_texture_filter_anisotropic")?this.gl.getParameter(this.getExtension("EXT_texture_filter_anisotropic").MAX_TEXTURE_MAX_ANISOTROPY_EXT):0}setSize(t,i){this.width=t,this.height=i,this.gl.canvas.width=t*this.dpr,this.gl.canvas.height=i*this.dpr,this.gl.canvas.style&&Object.assign(this.gl.canvas.style,{width:t+"px",height:i+"px"})}setViewport(t,i,s=0,r=0){this.state.viewport.width===t&&this.state.viewport.height===i||(this.state.viewport.width=t,this.state.viewport.height=i,this.state.viewport.x=s,this.state.viewport.y=r,this.gl.viewport(s,r,t,i))}setScissor(t,i,s=0,r=0){this.gl.scissor(s,r,t,i)}enable(t){this.state[t]!==!0&&(this.gl.enable(t),this.state[t]=!0)}disable(t){this.state[t]!==!1&&(this.gl.disable(t),this.state[t]=!1)}setBlendFunc(t,i,s,r){this.state.blendFunc.src===t&&this.state.blendFunc.dst===i&&this.state.blendFunc.srcAlpha===s&&this.state.blendFunc.dstAlpha===r||(this.state.blendFunc.src=t,this.state.blendFunc.dst=i,this.state.blendFunc.srcAlpha=s,this.state.blendFunc.dstAlpha=r,s!==void 0?this.gl.blendFuncSeparate(t,i,s,r):this.gl.blendFunc(t,i))}setBlendEquation(t,i){t=t||this.gl.FUNC_ADD,!(this.state.blendEquation.modeRGB===t&&this.state.blendEquation.modeAlpha===i)&&(this.state.blendEquation.modeRGB=t,this.state.blendEquation.modeAlpha=i,i!==void 0?this.gl.blendEquationSeparate(t,i):this.gl.blendEquation(t))}setCullFace(t){this.state.cullFace!==t&&(this.state.cullFace=t,this.gl.cullFace(t))}setFrontFace(t){this.state.frontFace!==t&&(this.state.frontFace=t,this.gl.frontFace(t))}setDepthMask(t){this.state.depthMask!==t&&(this.state.depthMask=t,this.gl.depthMask(t))}setDepthFunc(t){this.state.depthFunc!==t&&(this.state.depthFunc=t,this.gl.depthFunc(t))}activeTexture(t){this.state.activeTextureUnit!==t&&(this.state.activeTextureUnit=t,this.gl.activeTexture(this.gl.TEXTURE0+t))}bindFramebuffer({target:t=this.gl.FRAMEBUFFER,buffer:i=null}={}){this.state.framebuffer!==i&&(this.state.framebuffer=i,this.gl.bindFramebuffer(t,i))}getExtension(t,i,s){return i&&this.gl[i]?this.gl[i].bind(this.gl):(this.extensions[t]||(this.extensions[t]=this.gl.getExtension(t)),i?this.extensions[t]?this.extensions[t][s].bind(this.extensions[t]):null:this.extensions[t])}sortOpaque(t,i){return t.renderOrder!==i.renderOrder?t.renderOrder-i.renderOrder:t.program.id!==i.program.id?t.program.id-i.program.id:t.zDepth!==i.zDepth?t.zDepth-i.zDepth:i.id-t.id}sortTransparent(t,i){return t.renderOrder!==i.renderOrder?t.renderOrder-i.renderOrder:t.zDepth!==i.zDepth?i.zDepth-t.zDepth:i.id-t.id}sortUI(t,i){return t.renderOrder!==i.renderOrder?t.renderOrder-i.renderOrder:t.program.id!==i.program.id?t.program.id-i.program.id:i.id-t.id}getRenderList({scene:t,camera:i,frustumCull:s,sort:r}){let n=[];if(i&&s&&i.updateFrustum(),t.traverse(h=>{if(!h.visible)return!0;h.draw&&(s&&h.frustumCulled&&i&&!i.frustumIntersectsMesh(h)||n.push(h))}),r){let h=[],a=[],l=[];n.forEach(c=>{c.program.transparent?c.program.depthTest?a.push(c):l.push(c):h.push(c),c.zDepth=0,!(c.renderOrder!==0||!c.program.depthTest||!i)&&(c.worldMatrix.getTranslation(st),st.applyMatrix4(i.projectionViewMatrix),c.zDepth=st.z)}),h.sort(this.sortOpaque),a.sort(this.sortTransparent),l.sort(this.sortUI),n=h.concat(a,l)}return n}render({scene:t,camera:i,target:s=null,update:r=!0,sort:n=!0,frustumCull:h=!0,clear:a}){s===null?(this.bindFramebuffer(),this.setViewport(this.width*this.dpr,this.height*this.dpr)):(this.bindFramebuffer(s),this.setViewport(s.width,s.height)),(a||this.autoClear&&a!==!1)&&(this.depth&&(!s||s.depth)&&(this.enable(this.gl.DEPTH_TEST),this.setDepthMask(!0)),this.gl.clear((this.color?this.gl.COLOR_BUFFER_BIT:0)|(this.depth?this.gl.DEPTH_BUFFER_BIT:0)|(this.stencil?this.gl.STENCIL_BUFFER_BIT:0))),r&&t.updateMatrixWorld(),i&&i.updateMatrixWorld(),this.getRenderList({scene:t,camera:i,frustumCull:h,sort:n}).forEach(c=>{c.draw({camera:i})})}};function Pt(e,t){return e[0]=t[0],e[1]=t[1],e[2]=t[2],e[3]=t[3],e}function Ct(e,t,i,s,r){return e[0]=t,e[1]=i,e[2]=s,e[3]=r,e}function Lt(e,t){let i=t[0],s=t[1],r=t[2],n=t[3],h=i*i+s*s+r*r+n*n;return h>0&&(h=1/Math.sqrt(h)),e[0]=i*h,e[1]=s*h,e[2]=r*h,e[3]=n*h,e}function Ot(e,t){return e[0]*t[0]+e[1]*t[1]+e[2]*t[2]+e[3]*t[3]}function Vt(e){return e[0]=0,e[1]=0,e[2]=0,e[3]=1,e}function Bt(e,t,i){i=i*.5;let s=Math.sin(i);return e[0]=s*t[0],e[1]=s*t[1],e[2]=s*t[2],e[3]=Math.cos(i),e}function rt(e,t,i){let s=t[0],r=t[1],n=t[2],h=t[3],a=i[0],l=i[1],c=i[2],o=i[3];return e[0]=s*o+h*a+r*c-n*l,e[1]=r*o+h*l+n*a-s*c,e[2]=n*o+h*c+s*l-r*a,e[3]=h*o-s*a-r*l-n*c,e}function Ut(e,t,i){i*=.5;let s=t[0],r=t[1],n=t[2],h=t[3],a=Math.sin(i),l=Math.cos(i);return e[0]=s*l+h*a,e[1]=r*l+n*a,e[2]=n*l-r*a,e[3]=h*l-s*a,e}function Nt(e,t,i){i*=.5;let s=t[0],r=t[1],n=t[2],h=t[3],a=Math.sin(i),l=Math.cos(i);return e[0]=s*l-n*a,e[1]=r*l+h*a,e[2]=n*l+s*a,e[3]=h*l-r*a,e}function Dt(e,t,i){i*=.5;let s=t[0],r=t[1],n=t[2],h=t[3],a=Math.sin(i),l=Math.cos(i);return e[0]=s*l+r*a,e[1]=r*l-s*a,e[2]=n*l+h*a,e[3]=h*l-n*a,e}function Xt(e,t,i,s){let r=t[0],n=t[1],h=t[2],a=t[3],l=i[0],c=i[1],o=i[2],p=i[3],f,d,g,u,x;return d=r*l+n*c+h*o+a*p,d<0&&(d=-d,l=-l,c=-c,o=-o,p=-p),1-d>1e-6?(f=Math.acos(d),g=Math.sin(f),u=Math.sin((1-s)*f)/g,x=Math.sin(s*f)/g):(u=1-s,x=s),e[0]=u*r+x*l,e[1]=u*n+x*c,e[2]=u*h+x*o,e[3]=u*a+x*p,e}function Gt(e,t){let i=t[0],s=t[1],r=t[2],n=t[3],h=i*i+s*s+r*r+n*n,a=h?1/h:0;return e[0]=-i*a,e[1]=-s*a,e[2]=-r*a,e[3]=n*a,e}function qt(e,t){return e[0]=-t[0],e[1]=-t[1],e[2]=-t[2],e[3]=t[3],e}function Wt(e,t){let i=t[0]+t[4]+t[8],s;if(i>0)s=Math.sqrt(i+1),e[3]=.5*s,s=.5/s,e[0]=(t[5]-t[7])*s,e[1]=(t[6]-t[2])*s,e[2]=(t[1]-t[3])*s;else{let r=0;t[4]>t[0]&&(r=1),t[8]>t[r*3+r]&&(r=2);let n=(r+1)%3,h=(r+2)%3;s=Math.sqrt(t[r*3+r]-t[n*3+n]-t[h*3+h]+1),e[r]=.5*s,s=.5/s,e[3]=(t[n*3+h]-t[h*3+n])*s,e[n]=(t[n*3+r]+t[r*3+n])*s,e[h]=(t[h*3+r]+t[r*3+h])*s}return e}function jt(e,t,i="YXZ"){let s=Math.sin(t[0]*.5),r=Math.cos(t[0]*.5),n=Math.sin(t[1]*.5),h=Math.cos(t[1]*.5),a=Math.sin(t[2]*.5),l=Math.cos(t[2]*.5);return i==="XYZ"?(e[0]=s*h*l+r*n*a,e[1]=r*n*l-s*h*a,e[2]=r*h*a+s*n*l,e[3]=r*h*l-s*n*a):i==="YXZ"?(e[0]=s*h*l+r*n*a,e[1]=r*n*l-s*h*a,e[2]=r*h*a-s*n*l,e[3]=r*h*l+s*n*a):i==="ZXY"?(e[0]=s*h*l-r*n*a,e[1]=r*n*l+s*h*a,e[2]=r*h*a+s*n*l,e[3]=r*h*l-s*n*a):i==="ZYX"?(e[0]=s*h*l-r*n*a,e[1]=r*n*l+s*h*a,e[2]=r*h*a-s*n*l,e[3]=r*h*l+s*n*a):i==="YZX"?(e[0]=s*h*l+r*n*a,e[1]=r*n*l+s*h*a,e[2]=r*h*a-s*n*l,e[3]=r*h*l-s*n*a):i==="XZY"&&(e[0]=s*h*l-r*n*a,e[1]=r*n*l-s*h*a,e[2]=r*h*a+s*n*l,e[3]=r*h*l+s*n*a),e}var Yt=Pt,Qt=Ct;var kt=Ot;var Ht=Lt;var j=class extends Array{constructor(t=0,i=0,s=0,r=1){return super(t,i,s,r),this.onChange=()=>{},this}get x(){return this[0]}get y(){return this[1]}get z(){return this[2]}get w(){return this[3]}set x(t){this[0]=t,this.onChange()}set y(t){this[1]=t,this.onChange()}set z(t){this[2]=t,this.onChange()}set w(t){this[3]=t,this.onChange()}identity(){return Vt(this),this.onChange(),this}set(t,i,s,r){return t.length?this.copy(t):(Qt(this,t,i,s,r),this.onChange(),this)}rotateX(t){return Ut(this,this,t),this.onChange(),this}rotateY(t){return Nt(this,this,t),this.onChange(),this}rotateZ(t){return Dt(this,this,t),this.onChange(),this}inverse(t=this){return Gt(this,t),this.onChange(),this}conjugate(t=this){return qt(this,t),this.onChange(),this}copy(t){return Yt(this,t),this.onChange(),this}normalize(t=this){return Ht(this,t),this.onChange(),this}multiply(t,i){return i?rt(this,t,i):rt(this,this,t),this.onChange(),this}dot(t){return kt(this,t)}fromMatrix3(t){return Wt(this,t),this.onChange(),this}fromEuler(t){return jt(this,t,t.order),this}fromAxisAngle(t,i){return Bt(this,t,i),this.onChange(),this}slerp(t,i){return Xt(this,this,t,i),this.onChange(),this}fromArray(t,i=0){return this[0]=t[i],this[1]=t[i+1],this[2]=t[i+2],this[3]=t[i+3],this.onChange(),this}toArray(t=[],i=0){return t[i]=this[0],t[i+1]=this[1],t[i+2]=this[2],t[i+3]=this[3],t}};function Zt(e,t){return e[0]=t[0],e[1]=t[1],e[2]=t[2],e[3]=t[3],e[4]=t[4],e[5]=t[5],e[6]=t[6],e[7]=t[7],e[8]=t[8],e[9]=t[9],e[10]=t[10],e[11]=t[11],e[12]=t[12],e[13]=t[13],e[14]=t[14],e[15]=t[15],e}function $t(e,t,i,s,r,n,h,a,l,c,o,p,f,d,g,u,x){return e[0]=t,e[1]=i,e[2]=s,e[3]=r,e[4]=n,e[5]=h,e[6]=a,e[7]=l,e[8]=c,e[9]=o,e[10]=p,e[11]=f,e[12]=d,e[13]=g,e[14]=u,e[15]=x,e}function Kt(e){return e[0]=1,e[1]=0,e[2]=0,e[3]=0,e[4]=0,e[5]=1,e[6]=0,e[7]=0,e[8]=0,e[9]=0,e[10]=1,e[11]=0,e[12]=0,e[13]=0,e[14]=0,e[15]=1,e}function Jt(e,t){let i=t[0],s=t[1],r=t[2],n=t[3],h=t[4],a=t[5],l=t[6],c=t[7],o=t[8],p=t[9],f=t[10],d=t[11],g=t[12],u=t[13],x=t[14],m=t[15],E=i*a-s*h,w=i*l-r*h,M=i*c-n*h,F=s*l-r*a,y=s*c-n*a,T=r*c-n*l,z=o*u-p*g,S=o*x-f*g,_=o*m-d*g,b=p*x-f*u,R=p*m-d*u,I=f*m-d*x,A=E*I-w*R+M*b+F*_-y*S+T*z;return A?(A=1/A,e[0]=(a*I-l*R+c*b)*A,e[1]=(r*R-s*I-n*b)*A,e[2]=(u*T-x*y+m*F)*A,e[3]=(f*y-p*T-d*F)*A,e[4]=(l*_-h*I-c*S)*A,e[5]=(i*I-r*_+n*S)*A,e[6]=(x*M-g*T-m*w)*A,e[7]=(o*T-f*M+d*w)*A,e[8]=(h*R-a*_+c*z)*A,e[9]=(s*_-i*R-n*z)*A,e[10]=(g*y-u*M+m*E)*A,e[11]=(p*M-o*y-d*E)*A,e[12]=(a*S-h*b-l*z)*A,e[13]=(i*b-s*S+r*z)*A,e[14]=(u*w-g*F-x*E)*A,e[15]=(o*F-p*w+f*E)*A,e):null}function te(e){let t=e[0],i=e[1],s=e[2],r=e[3],n=e[4],h=e[5],a=e[6],l=e[7],c=e[8],o=e[9],p=e[10],f=e[11],d=e[12],g=e[13],u=e[14],x=e[15],m=t*h-i*n,E=t*a-s*n,w=t*l-r*n,M=i*a-s*h,F=i*l-r*h,y=s*l-r*a,T=c*g-o*d,z=c*u-p*d,S=c*x-f*d,_=o*u-p*g,b=o*x-f*g,R=p*x-f*u;return m*R-E*b+w*_+M*S-F*z+y*T}function nt(e,t,i){let s=t[0],r=t[1],n=t[2],h=t[3],a=t[4],l=t[5],c=t[6],o=t[7],p=t[8],f=t[9],d=t[10],g=t[11],u=t[12],x=t[13],m=t[14],E=t[15],w=i[0],M=i[1],F=i[2],y=i[3];return e[0]=w*s+M*a+F*p+y*u,e[1]=w*r+M*l+F*f+y*x,e[2]=w*n+M*c+F*d+y*m,e[3]=w*h+M*o+F*g+y*E,w=i[4],M=i[5],F=i[6],y=i[7],e[4]=w*s+M*a+F*p+y*u,e[5]=w*r+M*l+F*f+y*x,e[6]=w*n+M*c+F*d+y*m,e[7]=w*h+M*o+F*g+y*E,w=i[8],M=i[9],F=i[10],y=i[11],e[8]=w*s+M*a+F*p+y*u,e[9]=w*r+M*l+F*f+y*x,e[10]=w*n+M*c+F*d+y*m,e[11]=w*h+M*o+F*g+y*E,w=i[12],M=i[13],F=i[14],y=i[15],e[12]=w*s+M*a+F*p+y*u,e[13]=w*r+M*l+F*f+y*x,e[14]=w*n+M*c+F*d+y*m,e[15]=w*h+M*o+F*g+y*E,e}function ee(e,t,i){let s=i[0],r=i[1],n=i[2],h,a,l,c,o,p,f,d,g,u,x,m;return t===e?(e[12]=t[0]*s+t[4]*r+t[8]*n+t[12],e[13]=t[1]*s+t[5]*r+t[9]*n+t[13],e[14]=t[2]*s+t[6]*r+t[10]*n+t[14],e[15]=t[3]*s+t[7]*r+t[11]*n+t[15]):(h=t[0],a=t[1],l=t[2],c=t[3],o=t[4],p=t[5],f=t[6],d=t[7],g=t[8],u=t[9],x=t[10],m=t[11],e[0]=h,e[1]=a,e[2]=l,e[3]=c,e[4]=o,e[5]=p,e[6]=f,e[7]=d,e[8]=g,e[9]=u,e[10]=x,e[11]=m,e[12]=h*s+o*r+g*n+t[12],e[13]=a*s+p*r+u*n+t[13],e[14]=l*s+f*r+x*n+t[14],e[15]=c*s+d*r+m*n+t[15]),e}function ie(e,t,i){let s=i[0],r=i[1],n=i[2];return e[0]=t[0]*s,e[1]=t[1]*s,e[2]=t[2]*s,e[3]=t[3]*s,e[4]=t[4]*r,e[5]=t[5]*r,e[6]=t[6]*r,e[7]=t[7]*r,e[8]=t[8]*n,e[9]=t[9]*n,e[10]=t[10]*n,e[11]=t[11]*n,e[12]=t[12],e[13]=t[13],e[14]=t[14],e[15]=t[15],e}function se(e,t,i,s){let r=s[0],n=s[1],h=s[2],a=Math.hypot(r,n,h),l,c,o,p,f,d,g,u,x,m,E,w,M,F,y,T,z,S,_,b,R,I,A,U;return Math.abs(a)<1e-6?null:(a=1/a,r*=a,n*=a,h*=a,l=Math.sin(i),c=Math.cos(i),o=1-c,p=t[0],f=t[1],d=t[2],g=t[3],u=t[4],x=t[5],m=t[6],E=t[7],w=t[8],M=t[9],F=t[10],y=t[11],T=r*r*o+c,z=n*r*o+h*l,S=h*r*o-n*l,_=r*n*o-h*l,b=n*n*o+c,R=h*n*o+r*l,I=r*h*o+n*l,A=n*h*o-r*l,U=h*h*o+c,e[0]=p*T+u*z+w*S,e[1]=f*T+x*z+M*S,e[2]=d*T+m*z+F*S,e[3]=g*T+E*z+y*S,e[4]=p*_+u*b+w*R,e[5]=f*_+x*b+M*R,e[6]=d*_+m*b+F*R,e[7]=g*_+E*b+y*R,e[8]=p*I+u*A+w*U,e[9]=f*I+x*A+M*U,e[10]=d*I+m*A+F*U,e[11]=g*I+E*A+y*U,t!==e&&(e[12]=t[12],e[13]=t[13],e[14]=t[14],e[15]=t[15]),e)}function re(e,t){return e[0]=t[12],e[1]=t[13],e[2]=t[14],e}function ht(e,t){let i=t[0],s=t[1],r=t[2],n=t[4],h=t[5],a=t[6],l=t[8],c=t[9],o=t[10];return e[0]=Math.hypot(i,s,r),e[1]=Math.hypot(n,h,a),e[2]=Math.hypot(l,c,o),e}function ne(e){let t=e[0],i=e[1],s=e[2],r=e[4],n=e[5],h=e[6],a=e[8],l=e[9],c=e[10],o=t*t+i*i+s*s,p=r*r+n*n+h*h,f=a*a+l*l+c*c;return Math.sqrt(Math.max(o,p,f))}var he=(function(){let e=[0,0,0];return function(t,i){let s=e;ht(s,i);let r=1/s[0],n=1/s[1],h=1/s[2],a=i[0]*r,l=i[1]*n,c=i[2]*h,o=i[4]*r,p=i[5]*n,f=i[6]*h,d=i[8]*r,g=i[9]*n,u=i[10]*h,x=a+p+u,m=0;return x>0?(m=Math.sqrt(x+1)*2,t[3]=.25*m,t[0]=(f-g)/m,t[1]=(d-c)/m,t[2]=(l-o)/m):a>p&&a>u?(m=Math.sqrt(1+a-p-u)*2,t[3]=(f-g)/m,t[0]=.25*m,t[1]=(l+o)/m,t[2]=(d+c)/m):p>u?(m=Math.sqrt(1+p-a-u)*2,t[3]=(d-c)/m,t[0]=(l+o)/m,t[1]=.25*m,t[2]=(f+g)/m):(m=Math.sqrt(1+u-a-p)*2,t[3]=(l-o)/m,t[0]=(d+c)/m,t[1]=(f+g)/m,t[2]=.25*m),t}})();function ae(e,t,i,s){let r=t[0],n=t[1],h=t[2],a=t[3],l=r+r,c=n+n,o=h+h,p=r*l,f=r*c,d=r*o,g=n*c,u=n*o,x=h*o,m=a*l,E=a*c,w=a*o,M=s[0],F=s[1],y=s[2];return e[0]=(1-(g+x))*M,e[1]=(f+w)*M,e[2]=(d-E)*M,e[3]=0,e[4]=(f-w)*F,e[5]=(1-(p+x))*F,e[6]=(u+m)*F,e[7]=0,e[8]=(d+E)*y,e[9]=(u-m)*y,e[10]=(1-(p+g))*y,e[11]=0,e[12]=i[0],e[13]=i[1],e[14]=i[2],e[15]=1,e}function le(e,t){let i=t[0],s=t[1],r=t[2],n=t[3],h=i+i,a=s+s,l=r+r,c=i*h,o=s*h,p=s*a,f=r*h,d=r*a,g=r*l,u=n*h,x=n*a,m=n*l;return e[0]=1-p-g,e[1]=o+m,e[2]=f-x,e[3]=0,e[4]=o-m,e[5]=1-c-g,e[6]=d+u,e[7]=0,e[8]=f+x,e[9]=d-u,e[10]=1-c-p,e[11]=0,e[12]=0,e[13]=0,e[14]=0,e[15]=1,e}function ce(e,t,i,s,r){let n=1/Math.tan(t/2),h=1/(s-r);return e[0]=n/i,e[1]=0,e[2]=0,e[3]=0,e[4]=0,e[5]=n,e[6]=0,e[7]=0,e[8]=0,e[9]=0,e[10]=(r+s)*h,e[11]=-1,e[12]=0,e[13]=0,e[14]=2*r*s*h,e[15]=0,e}function oe(e,t,i,s,r,n,h){let a=1/(t-i),l=1/(s-r),c=1/(n-h);return e[0]=-2*a,e[1]=0,e[2]=0,e[3]=0,e[4]=0,e[5]=-2*l,e[6]=0,e[7]=0,e[8]=0,e[9]=0,e[10]=2*c,e[11]=0,e[12]=(t+i)*a,e[13]=(r+s)*l,e[14]=(h+n)*c,e[15]=1,e}function pe(e,t,i,s){let r=t[0],n=t[1],h=t[2],a=s[0],l=s[1],c=s[2],o=r-i[0],p=n-i[1],f=h-i[2],d=o*o+p*p+f*f;d===0?f=1:(d=1/Math.sqrt(d),o*=d,p*=d,f*=d);let g=l*f-c*p,u=c*o-a*f,x=a*p-l*o;return d=g*g+u*u+x*x,d===0&&(c?a+=1e-6:l?c+=1e-6:l+=1e-6,g=l*f-c*p,u=c*o-a*f,x=a*p-l*o,d=g*g+u*u+x*x),d=1/Math.sqrt(d),g*=d,u*=d,x*=d,e[0]=g,e[1]=u,e[2]=x,e[3]=0,e[4]=p*x-f*u,e[5]=f*g-o*x,e[6]=o*u-p*g,e[7]=0,e[8]=o,e[9]=p,e[10]=f,e[11]=0,e[12]=r,e[13]=n,e[14]=h,e[15]=1,e}function at(e,t,i){return e[0]=t[0]+i[0],e[1]=t[1]+i[1],e[2]=t[2]+i[2],e[3]=t[3]+i[3],e[4]=t[4]+i[4],e[5]=t[5]+i[5],e[6]=t[6]+i[6],e[7]=t[7]+i[7],e[8]=t[8]+i[8],e[9]=t[9]+i[9],e[10]=t[10]+i[10],e[11]=t[11]+i[11],e[12]=t[12]+i[12],e[13]=t[13]+i[13],e[14]=t[14]+i[14],e[15]=t[15]+i[15],e}function lt(e,t,i){return e[0]=t[0]-i[0],e[1]=t[1]-i[1],e[2]=t[2]-i[2],e[3]=t[3]-i[3],e[4]=t[4]-i[4],e[5]=t[5]-i[5],e[6]=t[6]-i[6],e[7]=t[7]-i[7],e[8]=t[8]-i[8],e[9]=t[9]-i[9],e[10]=t[10]-i[10],e[11]=t[11]-i[11],e[12]=t[12]-i[12],e[13]=t[13]-i[13],e[14]=t[14]-i[14],e[15]=t[15]-i[15],e}function fe(e,t,i){return e[0]=t[0]*i,e[1]=t[1]*i,e[2]=t[2]*i,e[3]=t[3]*i,e[4]=t[4]*i,e[5]=t[5]*i,e[6]=t[6]*i,e[7]=t[7]*i,e[8]=t[8]*i,e[9]=t[9]*i,e[10]=t[10]*i,e[11]=t[11]*i,e[12]=t[12]*i,e[13]=t[13]*i,e[14]=t[14]*i,e[15]=t[15]*i,e}var P=class extends Array{constructor(t=1,i=0,s=0,r=0,n=0,h=1,a=0,l=0,c=0,o=0,p=1,f=0,d=0,g=0,u=0,x=1){return super(t,i,s,r,n,h,a,l,c,o,p,f,d,g,u,x),this}get x(){return this[12]}get y(){return this[13]}get z(){return this[14]}get w(){return this[15]}set x(t){this[12]=t}set y(t){this[13]=t}set z(t){this[14]=t}set w(t){this[15]=t}set(t,i,s,r,n,h,a,l,c,o,p,f,d,g,u,x){return t.length?this.copy(t):($t(this,t,i,s,r,n,h,a,l,c,o,p,f,d,g,u,x),this)}translate(t,i=this){return ee(this,i,t),this}rotate(t,i,s=this){return se(this,s,t,i),this}scale(t,i=this){return ie(this,i,typeof t=="number"?[t,t,t]:t),this}add(t,i){return i?at(this,t,i):at(this,this,t),this}sub(t,i){return i?lt(this,t,i):lt(this,this,t),this}multiply(t,i){return t.length?i?nt(this,t,i):nt(this,this,t):fe(this,this,t),this}identity(){return Kt(this),this}copy(t){return Zt(this,t),this}fromPerspective({fov:t,aspect:i,near:s,far:r}={}){return ce(this,t,i,s,r),this}fromOrthogonal({left:t,right:i,bottom:s,top:r,near:n,far:h}){return oe(this,t,i,s,r,n,h),this}fromQuaternion(t){return le(this,t),this}setPosition(t){return this.x=t[0],this.y=t[1],this.z=t[2],this}inverse(t=this){return Jt(this,t),this}compose(t,i,s){return ae(this,t,i,s),this}getRotation(t){return he(t,this),this}getTranslation(t){return re(t,this),this}getScaling(t){return ht(t,this),this}getMaxScaleOnAxis(){return ne(this)}lookAt(t,i,s){return pe(this,t,i,s),this}determinant(){return te(this)}fromArray(t,i=0){return this[0]=t[i],this[1]=t[i+1],this[2]=t[i+2],this[3]=t[i+3],this[4]=t[i+4],this[5]=t[i+5],this[6]=t[i+6],this[7]=t[i+7],this[8]=t[i+8],this[9]=t[i+9],this[10]=t[i+10],this[11]=t[i+11],this[12]=t[i+12],this[13]=t[i+13],this[14]=t[i+14],this[15]=t[i+15],this}toArray(t=[],i=0){return t[i]=this[0],t[i+1]=this[1],t[i+2]=this[2],t[i+3]=this[3],t[i+4]=this[4],t[i+5]=this[5],t[i+6]=this[6],t[i+7]=this[7],t[i+8]=this[8],t[i+9]=this[9],t[i+10]=this[10],t[i+11]=this[11],t[i+12]=this[12],t[i+13]=this[13],t[i+14]=this[14],t[i+15]=this[15],t}};function de(e,t,i="YXZ"){return i==="XYZ"?(e[1]=Math.asin(Math.min(Math.max(t[8],-1),1)),Math.abs(t[8])<.99999?(e[0]=Math.atan2(-t[9],t[10]),e[2]=Math.atan2(-t[4],t[0])):(e[0]=Math.atan2(t[6],t[5]),e[2]=0)):i==="YXZ"?(e[0]=Math.asin(-Math.min(Math.max(t[9],-1),1)),Math.abs(t[9])<.99999?(e[1]=Math.atan2(t[8],t[10]),e[2]=Math.atan2(t[1],t[5])):(e[1]=Math.atan2(-t[2],t[0]),e[2]=0)):i==="ZXY"?(e[0]=Math.asin(Math.min(Math.max(t[6],-1),1)),Math.abs(t[6])<.99999?(e[1]=Math.atan2(-t[2],t[10]),e[2]=Math.atan2(-t[4],t[5])):(e[1]=0,e[2]=Math.atan2(t[1],t[0]))):i==="ZYX"?(e[1]=Math.asin(-Math.min(Math.max(t[2],-1),1)),Math.abs(t[2])<.99999?(e[0]=Math.atan2(t[6],t[10]),e[2]=Math.atan2(t[1],t[0])):(e[0]=0,e[2]=Math.atan2(-t[4],t[5]))):i==="YZX"?(e[2]=Math.asin(Math.min(Math.max(t[1],-1),1)),Math.abs(t[1])<.99999?(e[0]=Math.atan2(-t[9],t[5]),e[1]=Math.atan2(-t[2],t[0])):(e[0]=0,e[1]=Math.atan2(t[8],t[10]))):i==="XZY"&&(e[2]=Math.asin(-Math.min(Math.max(t[4],-1),1)),Math.abs(t[4])<.99999?(e[0]=Math.atan2(t[6],t[5]),e[1]=Math.atan2(t[8],t[0])):(e[0]=Math.atan2(-t[9],t[10]),e[1]=0)),e}var ge=new P,Y=class extends Array{constructor(t=0,i=t,s=t,r="YXZ"){return super(t,i,s),this.order=r,this.onChange=()=>{},this}get x(){return this[0]}get y(){return this[1]}get z(){return this[2]}set x(t){this[0]=t,this.onChange()}set y(t){this[1]=t,this.onChange()}set z(t){this[2]=t,this.onChange()}set(t,i=t,s=t){return t.length?this.copy(t):(this[0]=t,this[1]=i,this[2]=s,this.onChange(),this)}copy(t){return this[0]=t[0],this[1]=t[1],this[2]=t[2],this.onChange(),this}reorder(t){return this.order=t,this.onChange(),this}fromRotationMatrix(t,i=this.order){return de(this,t,i),this.onChange(),this}fromQuaternion(t,i=this.order){return ge.fromQuaternion(t),this.fromRotationMatrix(ge,i)}fromArray(t,i=0){return this[0]=t[i],this[1]=t[i+1],this[2]=t[i+2],this}toArray(t=[],i=0){return t[i]=this[0],t[i+1]=this[1],t[i+2]=this[2],t}};var C=class{constructor(){this.parent=null,this.children=[],this.visible=!0,this.matrix=new P,this.worldMatrix=new P,this.matrixAutoUpdate=!0,this.position=new v,this.quaternion=new j,this.scale=new v(1),this.rotation=new Y,this.up=new v(0,1,0),this.rotation.onChange=()=>this.quaternion.fromEuler(this.rotation),this.quaternion.onChange=()=>this.rotation.fromQuaternion(this.quaternion)}setParent(t,i=!0){this.parent&&t!==this.parent&&this.parent.removeChild(this,!1),this.parent=t,i&&t&&t.addChild(this,!1)}addChild(t,i=!0){~this.children.indexOf(t)||this.children.push(t),i&&t.setParent(this,!1)}removeChild(t,i=!0){~this.children.indexOf(t)&&this.children.splice(this.children.indexOf(t),1),i&&t.setParent(null,!1)}updateMatrixWorld(t){this.matrixAutoUpdate&&this.updateMatrix(),(this.worldMatrixNeedsUpdate||t)&&(this.parent===null?this.worldMatrix.copy(this.matrix):this.worldMatrix.multiply(this.parent.worldMatrix,this.matrix),this.worldMatrixNeedsUpdate=!1,t=!0);for(let i=0,s=this.children.length;i<s;i++)this.children[i].updateMatrixWorld(t)}updateMatrix(){this.matrix.compose(this.quaternion,this.position,this.scale),this.worldMatrixNeedsUpdate=!0}traverse(t){if(!t(this))for(let i=0,s=this.children.length;i<s;i++)this.children[i].traverse(t)}decompose(){this.matrix.getTranslation(this.position),this.matrix.getRotation(this.quaternion),this.matrix.getScaling(this.scale),this.rotation.fromQuaternion(this.quaternion)}lookAt(t,i=!1){i?this.matrix.lookAt(this.position,t,this.up):this.matrix.lookAt(t,this.position,this.up),this.matrix.getRotation(this.quaternion),this.rotation.fromQuaternion(this.quaternion)}};var je=new P,Ye=new v,Qe=new v,D=class extends C{constructor(t,{near:i=.1,far:s=100,fov:r=45,aspect:n=1,left:h,right:a,bottom:l,top:c,zoom:o=1}={}){super(),Object.assign(this,{near:i,far:s,fov:r,aspect:n,left:h,right:a,bottom:l,top:c,zoom:o}),this.projectionMatrix=new P,this.viewMatrix=new P,this.projectionViewMatrix=new P,this.worldPosition=new v,this.type=h||a?"orthographic":"perspective",this.type==="orthographic"?this.orthographic():this.perspective()}perspective({near:t=this.near,far:i=this.far,fov:s=this.fov,aspect:r=this.aspect}={}){return Object.assign(this,{near:t,far:i,fov:s,aspect:r}),this.projectionMatrix.fromPerspective({fov:s*(Math.PI/180),aspect:r,near:t,far:i}),this.type="perspective",this}orthographic({near:t=this.near,far:i=this.far,left:s=this.left,right:r=this.right,bottom:n=this.bottom,top:h=this.top,zoom:a=this.zoom}={}){return Object.assign(this,{near:t,far:i,left:s,right:r,bottom:n,top:h,zoom:a}),s/=a,r/=a,n/=a,h/=a,this.projectionMatrix.fromOrthogonal({left:s,right:r,bottom:n,top:h,near:t,far:i}),this.type="orthographic",this}updateMatrixWorld(){return super.updateMatrixWorld(),this.viewMatrix.inverse(this.worldMatrix),this.worldMatrix.getTranslation(this.worldPosition),this.projectionViewMatrix.multiply(this.projectionMatrix,this.viewMatrix),this}lookAt(t){return super.lookAt(t,!0),this}project(t){return t.applyMatrix4(this.viewMatrix),t.applyMatrix4(this.projectionMatrix),this}unproject(t){return t.applyMatrix4(je.inverse(this.projectionMatrix)),t.applyMatrix4(this.worldMatrix),this}updateFrustum(){this.frustum||(this.frustum=[new v,new v,new v,new v,new v,new v]);let t=this.projectionViewMatrix;this.frustum[0].set(t[3]-t[0],t[7]-t[4],t[11]-t[8]).constant=t[15]-t[12],this.frustum[1].set(t[3]+t[0],t[7]+t[4],t[11]+t[8]).constant=t[15]+t[12],this.frustum[2].set(t[3]+t[1],t[7]+t[5],t[11]+t[9]).constant=t[15]+t[13],this.frustum[3].set(t[3]-t[1],t[7]-t[5],t[11]-t[9]).constant=t[15]-t[13],this.frustum[4].set(t[3]-t[2],t[7]-t[6],t[11]-t[10]).constant=t[15]-t[14],this.frustum[5].set(t[3]+t[2],t[7]+t[6],t[11]+t[10]).constant=t[15]+t[14];for(let i=0;i<6;i++){let s=1/this.frustum[i].distance();this.frustum[i].multiply(s),this.frustum[i].constant*=s}}frustumIntersectsMesh(t,i=t.worldMatrix){if(!t.geometry.attributes.position||((!t.geometry.bounds||t.geometry.bounds.radius===1/0)&&t.geometry.computeBoundingSphere(),!t.geometry.bounds))return!0;let s=Ye;s.copy(t.geometry.bounds.center),s.applyMatrix4(i);let r=t.geometry.bounds.radius*i.getMaxScaleOnAxis();return this.frustumIntersectsSphere(s,r)}frustumIntersectsSphere(t,i){let s=Qe;for(let r=0;r<6;r++){let n=this.frustum[r];if(s.copy(n).dot(t)+n.constant<-i)return!1}return!0}};function ue(e,t){return e[0]=t[0],e[1]=t[1],e[2]=t[2],e[3]=t[4],e[4]=t[5],e[5]=t[6],e[6]=t[8],e[7]=t[9],e[8]=t[10],e}function xe(e,t){let i=t[0],s=t[1],r=t[2],n=t[3],h=i+i,a=s+s,l=r+r,c=i*h,o=s*h,p=s*a,f=r*h,d=r*a,g=r*l,u=n*h,x=n*a,m=n*l;return e[0]=1-p-g,e[3]=o-m,e[6]=f+x,e[1]=o+m,e[4]=1-c-g,e[7]=d-u,e[2]=f-x,e[5]=d+u,e[8]=1-c-p,e}function me(e,t){return e[0]=t[0],e[1]=t[1],e[2]=t[2],e[3]=t[3],e[4]=t[4],e[5]=t[5],e[6]=t[6],e[7]=t[7],e[8]=t[8],e}function Me(e,t,i,s,r,n,h,a,l,c){return e[0]=t,e[1]=i,e[2]=s,e[3]=r,e[4]=n,e[5]=h,e[6]=a,e[7]=l,e[8]=c,e}function ye(e){return e[0]=1,e[1]=0,e[2]=0,e[3]=0,e[4]=1,e[5]=0,e[6]=0,e[7]=0,e[8]=1,e}function we(e,t){let i=t[0],s=t[1],r=t[2],n=t[3],h=t[4],a=t[5],l=t[6],c=t[7],o=t[8],p=o*h-a*c,f=-o*n+a*l,d=c*n-h*l,g=i*p+s*f+r*d;return g?(g=1/g,e[0]=p*g,e[1]=(-o*s+r*c)*g,e[2]=(a*s-r*h)*g,e[3]=f*g,e[4]=(o*i-r*l)*g,e[5]=(-a*i+r*n)*g,e[6]=d*g,e[7]=(-c*i+s*l)*g,e[8]=(h*i-s*n)*g,e):null}function ct(e,t,i){let s=t[0],r=t[1],n=t[2],h=t[3],a=t[4],l=t[5],c=t[6],o=t[7],p=t[8],f=i[0],d=i[1],g=i[2],u=i[3],x=i[4],m=i[5],E=i[6],w=i[7],M=i[8];return e[0]=f*s+d*h+g*c,e[1]=f*r+d*a+g*o,e[2]=f*n+d*l+g*p,e[3]=u*s+x*h+m*c,e[4]=u*r+x*a+m*o,e[5]=u*n+x*l+m*p,e[6]=E*s+w*h+M*c,e[7]=E*r+w*a+M*o,e[8]=E*n+w*l+M*p,e}function Ee(e,t,i){let s=t[0],r=t[1],n=t[2],h=t[3],a=t[4],l=t[5],c=t[6],o=t[7],p=t[8],f=i[0],d=i[1];return e[0]=s,e[1]=r,e[2]=n,e[3]=h,e[4]=a,e[5]=l,e[6]=f*s+d*h+c,e[7]=f*r+d*a+o,e[8]=f*n+d*l+p,e}function Fe(e,t,i){let s=t[0],r=t[1],n=t[2],h=t[3],a=t[4],l=t[5],c=t[6],o=t[7],p=t[8],f=Math.sin(i),d=Math.cos(i);return e[0]=d*s+f*h,e[1]=d*r+f*a,e[2]=d*n+f*l,e[3]=d*h-f*s,e[4]=d*a-f*r,e[5]=d*l-f*n,e[6]=c,e[7]=o,e[8]=p,e}function Ae(e,t,i){let s=i[0],r=i[1];return e[0]=s*t[0],e[1]=s*t[1],e[2]=s*t[2],e[3]=r*t[3],e[4]=r*t[4],e[5]=r*t[5],e[6]=t[6],e[7]=t[7],e[8]=t[8],e}function ve(e,t){let i=t[0],s=t[1],r=t[2],n=t[3],h=t[4],a=t[5],l=t[6],c=t[7],o=t[8],p=t[9],f=t[10],d=t[11],g=t[12],u=t[13],x=t[14],m=t[15],E=i*a-s*h,w=i*l-r*h,M=i*c-n*h,F=s*l-r*a,y=s*c-n*a,T=r*c-n*l,z=o*u-p*g,S=o*x-f*g,_=o*m-d*g,b=p*x-f*u,R=p*m-d*u,I=f*m-d*x,A=E*I-w*R+M*b+F*_-y*S+T*z;return A?(A=1/A,e[0]=(a*I-l*R+c*b)*A,e[1]=(l*_-h*I-c*S)*A,e[2]=(h*R-a*_+c*z)*A,e[3]=(r*R-s*I-n*b)*A,e[4]=(i*I-r*_+n*S)*A,e[5]=(s*_-i*R-n*z)*A,e[6]=(u*T-x*y+m*F)*A,e[7]=(x*M-g*T-m*w)*A,e[8]=(g*y-u*M+m*E)*A,e):null}var Q=class extends Array{constructor(t=1,i=0,s=0,r=0,n=1,h=0,a=0,l=0,c=1){return super(t,i,s,r,n,h,a,l,c),this}set(t,i,s,r,n,h,a,l,c){return t.length?this.copy(t):(Me(this,t,i,s,r,n,h,a,l,c),this)}translate(t,i=this){return Ee(this,i,t),this}rotate(t,i=this){return Fe(this,i,t),this}scale(t,i=this){return Ae(this,i,t),this}multiply(t,i){return i?ct(this,t,i):ct(this,this,t),this}identity(){return ye(this),this}copy(t){return me(this,t),this}fromMatrix4(t){return ue(this,t),this}fromQuaternion(t){return xe(this,t),this}fromBasis(t,i,s){return this.set(t[0],t[1],t[2],i[0],i[1],i[2],s[0],s[1],s[2]),this}inverse(t=this){return we(this,t),this}getNormalMatrix(t){return ve(this,t),this}};var He=0,O=class extends C{constructor(t,{geometry:i,program:s,mode:r=t.TRIANGLES,frustumCulled:n=!0,renderOrder:h=0}={}){super(),t.canvas||console.error("gl not passed as first argument to Mesh"),this.gl=t,this.id=He++,this.geometry=i,this.program=s,this.mode=r,this.frustumCulled=n,this.renderOrder=h,this.modelViewMatrix=new P,this.normalMatrix=new Q,this.beforeRenderCallbacks=[],this.afterRenderCallbacks=[]}onBeforeRender(t){return this.beforeRenderCallbacks.push(t),this}onAfterRender(t){return this.afterRenderCallbacks.push(t),this}draw({camera:t}={}){t&&(this.program.uniforms.modelMatrix||Object.assign(this.program.uniforms,{modelMatrix:{value:null},viewMatrix:{value:null},modelViewMatrix:{value:null},normalMatrix:{value:null},projectionMatrix:{value:null},cameraPosition:{value:null}}),this.program.uniforms.projectionMatrix.value=t.projectionMatrix,this.program.uniforms.cameraPosition.value=t.worldPosition,this.program.uniforms.viewMatrix.value=t.viewMatrix,this.modelViewMatrix.multiply(t.viewMatrix,this.worldMatrix),this.normalMatrix.getNormalMatrix(this.modelViewMatrix),this.program.uniforms.modelMatrix.value=this.worldMatrix,this.program.uniforms.modelViewMatrix.value=this.modelViewMatrix,this.program.uniforms.normalMatrix.value=this.normalMatrix),this.beforeRenderCallbacks.forEach(s=>s&&s({mesh:this,camera:t}));let i=this.program.cullFace&&this.worldMatrix.determinant()<0;this.program.use({flipFaces:i}),this.geometry.draw({mode:this.mode,program:this.program}),this.afterRenderCallbacks.forEach(s=>s&&s({mesh:this,camera:t}))}};var _e=new Uint8Array(4);function Se(e){return(e&e-1)===0}var Ze=1,V=class{constructor(t,{image:i,target:s=t.TEXTURE_2D,type:r=t.UNSIGNED_BYTE,format:n=t.RGBA,internalFormat:h=n,wrapS:a=t.CLAMP_TO_EDGE,wrapT:l=t.CLAMP_TO_EDGE,generateMipmaps:c=!0,minFilter:o=c?t.NEAREST_MIPMAP_LINEAR:t.LINEAR,magFilter:p=t.LINEAR,premultiplyAlpha:f=!1,unpackAlignment:d=4,flipY:g=s==t.TEXTURE_2D,anisotropy:u=0,level:x=0,width:m,height:E=m}={}){this.gl=t,this.id=Ze++,this.image=i,this.target=s,this.type=r,this.format=n,this.internalFormat=h,this.minFilter=o,this.magFilter=p,this.wrapS=a,this.wrapT=l,this.generateMipmaps=c,this.premultiplyAlpha=f,this.unpackAlignment=d,this.flipY=g,this.anisotropy=Math.min(u,this.gl.renderer.parameters.maxAnisotropy),this.level=x,this.width=m,this.height=E,this.texture=this.gl.createTexture(),this.store={image:null},this.glState=this.gl.renderer.state,this.state={},this.state.minFilter=this.gl.NEAREST_MIPMAP_LINEAR,this.state.magFilter=this.gl.LINEAR,this.state.wrapS=this.gl.REPEAT,this.state.wrapT=this.gl.REPEAT,this.state.anisotropy=0}bind(){this.glState.textureUnits[this.glState.activeTextureUnit]!==this.id&&(this.gl.bindTexture(this.target,this.texture),this.glState.textureUnits[this.glState.activeTextureUnit]=this.id)}update(t=0){let i=!(this.image===this.store.image&&!this.needsUpdate);if((i||this.glState.textureUnits[t]!==this.id)&&(this.gl.renderer.activeTexture(t),this.bind()),!!i){if(this.needsUpdate=!1,this.flipY!==this.glState.flipY&&(this.gl.pixelStorei(this.gl.UNPACK_FLIP_Y_WEBGL,this.flipY),this.glState.flipY=this.flipY),this.premultiplyAlpha!==this.glState.premultiplyAlpha&&(this.gl.pixelStorei(this.gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,this.premultiplyAlpha),this.glState.premultiplyAlpha=this.premultiplyAlpha),this.unpackAlignment!==this.glState.unpackAlignment&&(this.gl.pixelStorei(this.gl.UNPACK_ALIGNMENT,this.unpackAlignment),this.glState.unpackAlignment=this.unpackAlignment),this.minFilter!==this.state.minFilter&&(this.gl.texParameteri(this.target,this.gl.TEXTURE_MIN_FILTER,this.minFilter),this.state.minFilter=this.minFilter),this.magFilter!==this.state.magFilter&&(this.gl.texParameteri(this.target,this.gl.TEXTURE_MAG_FILTER,this.magFilter),this.state.magFilter=this.magFilter),this.wrapS!==this.state.wrapS&&(this.gl.texParameteri(this.target,this.gl.TEXTURE_WRAP_S,this.wrapS),this.state.wrapS=this.wrapS),this.wrapT!==this.state.wrapT&&(this.gl.texParameteri(this.target,this.gl.TEXTURE_WRAP_T,this.wrapT),this.state.wrapT=this.wrapT),this.anisotropy&&this.anisotropy!==this.state.anisotropy&&(this.gl.texParameterf(this.target,this.gl.renderer.getExtension("EXT_texture_filter_anisotropic").TEXTURE_MAX_ANISOTROPY_EXT,this.anisotropy),this.state.anisotropy=this.anisotropy),this.image){if(this.image.width&&(this.width=this.image.width,this.height=this.image.height),this.target===this.gl.TEXTURE_CUBE_MAP)for(let s=0;s<6;s++)this.gl.texImage2D(this.gl.TEXTURE_CUBE_MAP_POSITIVE_X+s,this.level,this.internalFormat,this.format,this.type,this.image[s]);else if(ArrayBuffer.isView(this.image))this.gl.texImage2D(this.target,this.level,this.internalFormat,this.width,this.height,0,this.format,this.type,this.image);else if(this.image.isCompressedTexture)for(let s=0;s<this.image.length;s++)this.gl.compressedTexImage2D(this.target,s,this.internalFormat,this.image[s].width,this.image[s].height,0,this.image[s].data);else this.gl.texImage2D(this.target,this.level,this.internalFormat,this.format,this.type,this.image);this.generateMipmaps&&(!this.gl.renderer.isWebgl2&&(!Se(this.image.width)||!Se(this.image.height))?(this.generateMipmaps=!1,this.wrapS=this.wrapT=this.gl.CLAMP_TO_EDGE,this.minFilter=this.gl.LINEAR):this.gl.generateMipmap(this.target)),this.onUpdate&&this.onUpdate()}else if(this.target===this.gl.TEXTURE_CUBE_MAP)for(let s=0;s<6;s++)this.gl.texImage2D(this.gl.TEXTURE_CUBE_MAP_POSITIVE_X+s,0,this.gl.RGBA,1,1,0,this.gl.RGBA,this.gl.UNSIGNED_BYTE,_e);else this.width?this.gl.texImage2D(this.target,this.level,this.internalFormat,this.width,this.height,0,this.format,this.type,null):this.gl.texImage2D(this.target,0,this.gl.RGBA,1,1,0,this.gl.RGBA,this.gl.UNSIGNED_BYTE,_e);this.store.image=this.image}}};var B=class e extends W{constructor(t,{width:i=1,height:s=1,widthSegments:r=1,heightSegments:n=1,attributes:h={}}={}){let a=r,l=n,c=(a+1)*(l+1),o=a*l*6,p=new Float32Array(c*3),f=new Float32Array(c*3),d=new Float32Array(c*2),g=o>65536?new Uint32Array(o):new Uint16Array(o);e.buildPlane(p,f,d,g,i,s,0,a,l),Object.assign(h,{position:{size:3,data:p},normal:{size:3,data:f},uv:{size:2,data:d},index:{data:g}}),super(t,h)}static buildPlane(t,i,s,r,n,h,a,l,c,o=0,p=1,f=2,d=1,g=-1,u=0,x=0){let m=u,E=n/l,w=h/c;for(let M=0;M<=c;M++){let F=M*w-h/2;for(let y=0;y<=l;y++,u++){let T=y*E-n/2;if(t[u*3+o]=T*d,t[u*3+p]=F*g,t[u*3+f]=a/2,i[u*3+o]=0,i[u*3+p]=0,i[u*3+f]=a>=0?1:-1,s[u*2]=y/l,s[u*2+1]=1-M/c,M===c||y===l)continue;let z=m+y+M*(l+1),S=m+y+(M+1)*(l+1),_=m+y+(M+1)*(l+1)+1,b=m+y+M*(l+1)+1;r[x*6]=z,r[x*6+1]=S,r[x*6+2]=b,r[x*6+3]=S,r[x*6+4]=_,r[x*6+5]=b,x++}}}};var $e=(e,t,i)=>e+(e===t?0:(t-e)*i);function Ke(e){let t=e.match(/(\d+)px/);return t?parseInt(t[1],10):30}function Je(e,t,i,s){let r=document.createElement("canvas"),n=r.getContext("2d");n.font=i;let h=Math.ceil(n.measureText(t).width),a=Math.ceil(Ke(i)*1.2);r.width=h+20,r.height=a+20,n.font=i,n.fillStyle=s,n.textBaseline="middle",n.textAlign="center",n.clearRect(0,0,r.width,r.height),n.fillText(t,r.width/2,r.height/2);let l=new V(e,{generateMipmaps:!1});return l.image=r,{texture:l,width:r.width,height:r.height}}var ot=class{constructor({gl:t,plane:i,text:s,textColor:r,font:n}){this.gl=t,this.plane=i,this.text=s,this.textColor=r,this.font=n,this.createMesh()}createMesh(){let{texture:t,width:i,height:s}=Je(this.gl,this.text,this.font,this.textColor),r=new B(this.gl),n=new L(this.gl,{vertex:`
+        attribute vec3 position;
+        attribute vec2 uv;
+        uniform mat4 modelViewMatrix;
+        uniform mat4 projectionMatrix;
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,fragment:`
+        precision highp float;
+        uniform sampler2D tMap;
+        varying vec2 vUv;
+        void main() {
+          vec4 color = texture2D(tMap, vUv);
+          if (color.a < 0.1) discard;
+          gl_FragColor = color;
+        }
+      `,uniforms:{tMap:{value:t}},transparent:!0});this.mesh=new O(this.gl,{geometry:r,program:n});let h=i/s,a=this.plane.scale.y*.15;this.mesh.scale.set(a*h,a,1),this.mesh.position.y=-this.plane.scale.y*.5-a*.5-.05,this.mesh.setParent(this.plane)}},pt=class{constructor({geometry:t,gl:i,image:s,index:r,length:n,scene:h,screen:a,text:l,viewport:c,bend:o,textColor:p,borderRadius:f,font:d}){Object.assign(this,{geometry:t,gl:i,image:s,index:r,length:n,scene:h,screen:a,text:l,viewport:c,bend:o,textColor:p,borderRadius:f,font:d}),this.extra=0,this.speed=0,this.createShader(),this.createMesh(),this.title=new ot({gl:i,plane:this.plane,text:l,textColor:p,font:d}),this.onResize()}createShader(){let t=new V(this.gl,{generateMipmaps:!0});this.program=new L(this.gl,{depthTest:!1,depthWrite:!1,vertex:`
+        precision highp float;
+        attribute vec3 position;
+        attribute vec2 uv;
+        uniform mat4 modelViewMatrix;
+        uniform mat4 projectionMatrix;
+        uniform float uTime;
+        uniform float uSpeed;
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          vec3 p = position;
+          p.z = (sin(p.x * 4.0 + uTime) * 1.5 + cos(p.y * 2.0 + uTime) * 1.5) * (0.1 + uSpeed * 0.5);
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+        }
+      `,fragment:`
+        precision highp float;
+        uniform vec2 uImageSizes;
+        uniform vec2 uPlaneSizes;
+        uniform sampler2D tMap;
+        uniform float uBorderRadius;
+        varying vec2 vUv;
+        float roundedBoxSDF(vec2 p, vec2 b, float r) {
+          vec2 d = abs(p) - b;
+          return length(max(d, vec2(0.0))) + min(max(d.x, d.y), 0.0) - r;
+        }
+        void main() {
+          vec2 ratio = vec2(
+            min((uPlaneSizes.x / uPlaneSizes.y) / (uImageSizes.x / uImageSizes.y), 1.0),
+            min((uPlaneSizes.y / uPlaneSizes.x) / (uImageSizes.y / uImageSizes.x), 1.0)
+          );
+          vec2 uv = vec2(
+            vUv.x * ratio.x + (1.0 - ratio.x) * 0.5,
+            vUv.y * ratio.y + (1.0 - ratio.y) * 0.5
+          );
+          vec4 color = texture2D(tMap, uv);
+          float d = roundedBoxSDF(vUv - 0.5, vec2(0.5 - uBorderRadius), uBorderRadius);
+          float edgeSmooth = 0.002;
+          float alpha = 1.0 - smoothstep(-edgeSmooth, edgeSmooth, d);
+          gl_FragColor = vec4(color.rgb, alpha);
+        }
+      `,uniforms:{tMap:{value:t},uPlaneSizes:{value:[0,0]},uImageSizes:{value:[1,1]},uSpeed:{value:0},uTime:{value:100*Math.random()},uBorderRadius:{value:this.borderRadius}},transparent:!0});let i=new Image;i.crossOrigin="anonymous",i.onload=()=>{t.image=i,this.program.uniforms.uImageSizes.value=[i.naturalWidth,i.naturalHeight]},i.src=this.image}createMesh(){this.plane=new O(this.gl,{geometry:this.geometry,program:this.program}),this.plane.setParent(this.scene)}update(t,i){this.plane.position.x=this.x-t.current-this.extra;let s=this.plane.position.x,r=this.viewport.width/2;if(this.bend===0)this.plane.position.y=0,this.plane.rotation.z=0;else{let a=Math.abs(this.bend),l=(r*r+a*a)/(2*a),c=Math.min(Math.abs(s),r),o=l-Math.sqrt(l*l-c*c);this.bend>0?(this.plane.position.y=-o,this.plane.rotation.z=-Math.sign(s)*Math.asin(c/l)):(this.plane.position.y=o,this.plane.rotation.z=Math.sign(s)*Math.asin(c/l))}this.speed=t.current-t.last,this.program.uniforms.uTime.value+=.04,this.program.uniforms.uSpeed.value=this.speed;let n=this.plane.scale.x/2,h=this.viewport.width/2;this.isBefore=this.plane.position.x+n<-h,this.isAfter=this.plane.position.x-n>h,i==="right"&&this.isBefore&&(this.extra-=this.widthTotal,this.isBefore=this.isAfter=!1),i==="left"&&this.isAfter&&(this.extra+=this.widthTotal,this.isBefore=this.isAfter=!1)}onResize({screen:t,viewport:i}={}){t&&(this.screen=t),i&&(this.viewport=i),this.scale=this.screen.height/1500,this.plane.scale.y=this.viewport.height*(900*this.scale)/this.screen.height,this.plane.scale.x=this.viewport.width*(700*this.scale)/this.screen.width,this.plane.program.uniforms.uPlaneSizes.value=[this.plane.scale.x,this.plane.scale.y],this.padding=2,this.width=this.plane.scale.x+this.padding,this.widthTotal=this.width*this.length,this.x=this.width*this.index}},ft=class{constructor(t,{items:i,bend:s,textColor:r,borderRadius:n,font:h,scrollSpeed:a,scrollEase:l,onIndex:c}){this.container=t,this.items=i,this.scrollSpeed=a,this.onIndex=c,this.scroll={ease:l,current:0,target:0,last:0},this.progress=0,this.dragOffset=0,this.isDown=!1,this.active=!1,this.raf=0,this.lastIndex=-1,this.renderer=new N({alpha:!0,antialias:!0,dpr:Math.min(window.devicePixelRatio||1,2)}),this.gl=this.renderer.gl,this.gl.clearColor(0,0,0,0),t.appendChild(this.gl.canvas),this.camera=new D(this.gl),this.camera.fov=45,this.camera.position.z=20,this.scene=new C,this.measure(),this.planeGeometry=new B(this.gl,{heightSegments:50,widthSegments:100});let o=i.concat(i);this.medias=o.map((p,f)=>new pt({geometry:this.planeGeometry,gl:this.gl,image:p.image,index:f,length:o.length,scene:this.scene,screen:this.screen,text:p.text,viewport:this.viewport,bend:s,textColor:r,borderRadius:n,font:h})),this.bound={resize:()=>this.onResize(),down:p=>this.onDown(p),move:p=>this.onMove(p),up:()=>this.onUp()},window.addEventListener("resize",this.bound.resize),t.addEventListener("pointerdown",this.bound.down),window.addEventListener("pointermove",this.bound.move),window.addEventListener("pointerup",this.bound.up),window.addEventListener("pointercancel",this.bound.up),this.render()}measure(){this.screen={width:this.container.clientWidth||1,height:this.container.clientHeight||1},this.renderer.setSize(this.screen.width,this.screen.height),this.camera.perspective({aspect:this.screen.width/this.screen.height});let t=this.camera.fov*Math.PI/180,i=2*Math.tan(t/2)*this.camera.position.z;this.viewport={width:i*this.camera.aspect,height:i}}onResize(){this.measure(),this.medias&&this.medias.forEach(t=>t.onResize({screen:this.screen,viewport:this.viewport})),this.applyTarget()}applyTarget(){let t=this.medias[0].width;this.scroll.target=this.progress*(this.items.length-1)*t+this.dragOffset}setProgress(t){this.progress=Math.min(1,Math.max(0,t)),this.applyTarget()}onDown(t){this.isDown=!0,this.startX=t.clientX,this.dragBase=this.dragOffset}onMove(t){this.isDown&&(this.dragOffset=this.dragBase+(this.startX-t.clientX)*(this.scrollSpeed*.025),this.applyTarget())}onUp(){this.isDown=!1}render(){this.scroll.current=$e(this.scroll.current,this.scroll.target,this.scroll.ease);let t=this.scroll.current>this.scroll.last?"right":"left";if(this.medias.forEach(i=>i.update(this.scroll,t)),this.renderer.render({scene:this.scene,camera:this.camera}),this.scroll.last=this.scroll.current,this.onIndex){let i=this.items.length,s=(Math.round(this.scroll.current/this.medias[0].width)%i+i)%i;s!==this.lastIndex&&(this.lastIndex=s,this.onIndex(s))}}loop(){this.active&&(this.render(),this.raf=requestAnimationFrame(()=>this.loop()))}setActive(t){t!==this.active&&(this.active=t,t?this.loop():cancelAnimationFrame(this.raf))}destroy(){this.setActive(!1),window.removeEventListener("resize",this.bound.resize),this.container.removeEventListener("pointerdown",this.bound.down),window.removeEventListener("pointermove",this.bound.move),window.removeEventListener("pointerup",this.bound.up),window.removeEventListener("pointercancel",this.bound.up);let t=this.gl.canvas;t.parentNode&&t.parentNode.removeChild(t)}};function ti(e,t){return new ft(e,{bend:3.5,textColor:"#EFE8D8",borderRadius:.06,font:"bold 30px Montserrat, sans-serif",scrollSpeed:2.5,scrollEase:.06,...t})}return Pe(ei);})();
+
+</script>
+<script>
+(function () {
+  'use strict';
+  var WORKS = [{"id": "149484879", "title": "Living", "cat": "Living"}, {"id": "256035753", "title": "Bold Comfort", "cat": "Dormitor"}, {"id": "256034891", "title": "Diplomat & Orange", "cat": "Bucătărie"}, {"id": "256034127", "title": "40 m² | Everything Fits", "cat": "Dormitor"}, {"id": "245754965", "title": "Blue Elegance", "cat": "Living"}, {"id": "245751615", "title": "Gravity Off", "cat": "Dormitor"}, {"id": "245746953", "title": "Deep Green Identity", "cat": "Dormitor"}, {"id": "245745499", "title": "Citrus Verde", "cat": "Dormitor"}, {"id": "245744527", "title": "Când spațiul devine emoție", "cat": "Living"}, {"id": "245087157", "title": "Camera unei adolescente", "cat": "Dormitor"}, {"id": "243335453", "title": "Modernismul Clasic Sagarti", "cat": "Hol & exterior"}, {"id": "243334731", "title": "Luxury Art Deco", "cat": "Living"}, {"id": "243334397", "title": "Cascading Residential Architecture", "cat": "Hol & exterior"}];
+  var root = document.documentElement;
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var fine = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+  var $ = function (s, c) { return (c || document).querySelector(s); };
+  var $$ = function (s, c) { return [].slice.call((c || document).querySelectorAll(s)); };
+  var clamp = function (v, a, b) { return Math.min(b, Math.max(a, v)); };
+  var pad = function (n) { return n < 10 ? '0' + n : '' + n; };
+  var byId = {}; WORKS.forEach(function (w) { byId[w.id] = w; });
+
+  /* ---------- reveal: cuvinte + atomi ---------- */
+  function splitWords(el) {
+    var i = 0;
+    (function walk(n) {
+      [].slice.call(n.childNodes).forEach(function (c) {
+        if (c.nodeType === 3) {
+          var parts = c.textContent.split(/(\s+)/), frag = document.createDocumentFragment();
+          parts.forEach(function (p) {
+            if (!p) return;
+            if (/^\s+$/.test(p)) { frag.appendChild(document.createTextNode(' ')); return; }
+            var s = document.createElement('span'); s.className = 'w'; s.style.setProperty('--i', i++); s.textContent = p; frag.appendChild(s);
+          });
+          c.parentNode.replaceChild(frag, c);
+        } else if (c.nodeType === 1 && !c.classList.contains('w')) walk(c);
+      });
+    })(el);
+  }
+  $$('[data-split]').forEach(function (el) {
+    (el.hasAttribute('data-split-each') ? [].slice.call(el.children) : [el]).forEach(splitWords);
+  });
+  $$('[data-rev]').forEach(function (el) {
+    var idx = 0, sib = el.parentElement.children;
+    for (var i = 0; i < sib.length && sib[i] !== el; i++) if (sib[i].hasAttribute('data-rev')) idx++;
+    el.style.setProperty('--d', Math.min(idx * 70, 700) + 'ms');
+  });
+  var io = ('IntersectionObserver' in window) ? new IntersectionObserver(function (es) {
+    es.forEach(function (e) {
+      if (!e.isIntersecting) return;
+      var t = e.target; t.classList.add('in'); io.unobserve(t);
+      if (t.hasAttribute('data-rev')) setTimeout(function () { t.classList.add('done'); }, 1700);
+    });
+  }, { threshold: 0.12 }) : null;
+  $$('[data-split],[data-rev]').forEach(function (el) {
+    if (reduce || !io) el.classList.add('in', 'done'); else io.observe(el);
+  });
+
+  /* ---------- nav ---------- */
+  var nav = $('#nav'), menuBtn = $('#menu-btn'), links = $('#nav-links');
+  menuBtn.addEventListener('click', function () {
+    var open = links.classList.toggle('open'); menuBtn.setAttribute('aria-expanded', String(open));
+  });
+  $$('a', links).forEach(function (a) { a.addEventListener('click', function () { links.classList.remove('open'); menuBtn.setAttribute('aria-expanded', 'false'); }); });
+
+  /* ---------- canvasuri ---------- */
+  function fit(c) {
+    var dpr = Math.min(window.devicePixelRatio || 1, 2), w = c.clientWidth, h = c.clientHeight;
+    c.width = Math.max(1, Math.round(w * dpr)); c.height = Math.max(1, Math.round(h * dpr));
+    var x = c.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { x: x, w: w, h: h };
+  }
+  var heroC = $('#hero-canvas'), seasonC = $('#season-canvas'), hs, ss;
+  function drawHero(t) {
+    var x = hs.x, w = hs.w, h = hs.h, cell = Math.max(30, Math.round(w / 40));
+    x.clearRect(0, 0, w, h); x.lineCap = 'round'; x.lineWidth = 1.6;
+    var cols = Math.ceil(w / cell) + 1, rows = Math.ceil(h / cell) + 1;
+    for (var j = 0; j < rows; j++) for (var i = 0; i < cols; i++) {
+      var k = j * cols + i;
+      var a = Math.sin(t * 0.0004 + k * 0.37) * 1.1 + Math.cos(t * 0.00023 + i * 0.5) * 0.6;
+      var len = 9 + 7 * Math.sin(t * 0.0005 + k * 0.13);
+      var al = 0.05 + 0.14 * (0.5 + 0.5 * Math.sin(t * 0.0006 + k * 0.21));
+      var cx = i * cell + cell / 2, cy = j * cell + cell / 2, dx = Math.cos(a) * len / 2, dy = Math.sin(a) * len / 2;
+      x.strokeStyle = 'rgba(212,175,55,' + al.toFixed(3) + ')';
+      x.beginPath(); x.moveTo(cx - dx, cy - dy); x.lineTo(cx + dx, cy + dy); x.stroke();
+    }
+  }
+  function drawSeason(t) {
+    var x = ss.x, w = ss.w, h = ss.h, N = 22;
+    x.clearRect(0, 0, w, h); x.lineJoin = 'round';
+    for (var i = 0; i < N; i++) {
+      var base = (i + 1) / (N + 1) * h, acc = i % 5 === 0;
+      x.beginPath();
+      for (var px = 0; px <= w + 12; px += 12) {
+        var y = base + Math.sin(px * 0.004 + t * 0.0003 + i * 0.45) * h * 0.028 + Math.sin(px * 0.011 - t * 0.0002 + i * 0.9) * h * 0.011;
+        if (px === 0) x.moveTo(px, y); else x.lineTo(px, y);
+      }
+      x.strokeStyle = acc ? 'rgba(126,95,15,.85)' : 'rgba(21,19,15,.26)'; x.lineWidth = acc ? 1.8 : 1.1; x.stroke();
+    }
+  }
+  var vis = { hero: false, season: false };
+  function sizeCanvases() { hs = fit(heroC); ss = fit(seasonC); drawHero(0); drawSeason(0); }
+  sizeCanvases();
+  var resizeT; window.addEventListener('resize', function () { clearTimeout(resizeT); resizeT = setTimeout(function () { sizeCanvases(); measureRail(); }, 120); });
+  function loop(t) {
+    if (vis.hero) drawHero(t);
+    if (vis.season) drawSeason(t);
+    requestAnimationFrame(loop);
+  }
+  if (!reduce && io) {
+    var cio = new IntersectionObserver(function (es) {
+      es.forEach(function (e) { vis[e.target === heroC ? 'hero' : 'season'] = e.isIntersecting; });
+    }, { rootMargin: '10% 0px' });
+    cio.observe(heroC); cio.observe(seasonC);
+    requestAnimationFrame(loop);
+  }
+
+  /* ---------- motorul de scroll: un singur handler -> variabile CSS ---------- */
+  var st = {}; $$('[data-stage]').forEach(function (s) { st[s.getAttribute('data-stage')] = s; });
+  var track = $('#rail-track'), railOverflow = 0;
+  function measureRail() { railOverflow = Math.max(0, track.scrollWidth - window.innerWidth); }
+  measureRail();
+  var vars = {};
+  function sv(k, v) { if (vars[k] !== v) { vars[k] = v; root.style.setProperty(k, v); } }
+  function prog(el) { var r = el.getBoundingClientRect(), t = r.height - window.innerHeight; return t <= 0 ? 0 : clamp(-r.top / t, 0, 1); }
+  var easeOut = function (t) { return 1 - Math.pow(1 - t, 3); };
+
+  var cues = $$('#cues .cue'), chaps = $$('#chapters .chap');
+  var PHASES = [
+    { s: 'Stadiu: în așteptare', r: ['—', 'în așteptare', '—'] },
+    { s: 'Stadiu: design funcțional', r: ['Living · design interior', 'design', '—'] },
+    { s: 'Stadiu: buget și proces', r: ['Living · design interior', 'buget și proces', 'K8 Design Build'] },
+    { s: 'Stadiu: execuție completă', r: ['Living · design interior', 'execuție', 'K8 Design Build'] },
+    { s: 'Stadiu: predat', r: ['Living · design interior', 'predat', 'K8 Design Build'] }
+  ];
+  var curPhase = -1, curChap = -1;
+  function setPhase(ph) {
+    if (ph === curPhase) return; curPhase = ph;
+    cues.forEach(function (c, i) { c.classList.toggle('on', i < ph); });
+    $('#pk-status').textContent = PHASES[ph].s;
+    $('#pk-r1').textContent = PHASES[ph].r[0]; $('#pk-r2').textContent = PHASES[ph].r[1]; $('#pk-r3').textContent = PHASES[ph].r[2];
+  }
+  function setChap(ch) {
+    if (ch === curChap) return; curChap = ch;
+    chaps.forEach(function (c, i) { c.classList.toggle('on', i === ch); });
+  }
+
+  var gallery = null;
+  function tick() {
+    ticking = false;
+    if (reduce) return;
+    var h = prog(st.hero);
+    sv('--hero-type-y', (-90 * h).toFixed(1) + 'px');
+    sv('--hero-type-scale', (1 - 0.26 * h).toFixed(3));
+    sv('--hero-type-alpha', clamp(1 - (h - 0.12) / 0.7, 0, 1).toFixed(3));
+    sv('--meta-alpha', clamp(1 - h * 1.7, 0, 1).toFixed(3));
+    var m = prog(st.manifesto);
+    sv('--manifesto-wipe', (clamp((m - 0.08) / 0.8, 0, 1) * 100).toFixed(2) + '%');
+    sv('--manifesto-scale', (1 + 0.05 * m).toFixed(4));
+    var r = clamp((prog(st.rail) - 0.06) / 0.88, 0, 1);
+    sv('--rail-x', (-r * railOverflow).toFixed(1) + 'px');
+    sv('--rail-progress', r.toFixed(4));
+    var g = prog(st.gallery);
+    if (gallery) gallery.setProgress(clamp((g - 0.05) / 0.9, 0, 1));
+    var k = prog(st.packet), e = easeOut(clamp(k / 0.2, 0, 1));
+    sv('--packet-alpha', e.toFixed(3));
+    sv('--packet-enter', (38 * (1 - e)).toFixed(1) + 'px');
+    sv('--packet-scale', (0.78 + 0.22 * e).toFixed(4));
+    sv('--packet-cut', clamp((k - 0.8) / 0.17, 0, 1).toFixed(3));
+    sv('--packet-meter', k.toFixed(4));
+    sv('--packet-copy-x', (28 - 40 * k).toFixed(1) + 'px');
+    setPhase(k < 0.2 ? 0 : Math.min(4, 1 + Math.floor((k - 0.2) / 0.2)));
+    var s = prog(st.season);
+    sv('--season-y', (-4 + 8 * s).toFixed(2) + '%');
+    sv('--season-scale', (1.1 - 0.045 * s).toFixed(4));
+    setChap(Math.min(2, Math.floor(s * 3)));
+    nav.classList.toggle('compact', window.scrollY > 50);
+  }
+  var ticking = false;
+  function onScroll() { if (!ticking) { ticking = true; requestAnimationFrame(tick); } }
+  if (reduce) { setPhase(4); setChap(0); cues.forEach(function (c) { c.classList.add('on'); }); chaps.forEach(function (c) { c.classList.add('on'); }); }
+  else { window.addEventListener('scroll', onScroll, { passive: true }); window.addEventListener('resize', onScroll); tick(); }
+
+  /* ---------- galerie circulară (WebGL) + rezervă ---------- */
+  var gEl = $('#gallery');
+  function galleryFallback() {
+    gEl.innerHTML = '';
+    var strip = document.createElement('div'); strip.className = 'g-fallback';
+    WORKS.forEach(function (w) {
+      var f = document.createElement('figure');
+      f.innerHTML = '<img loading="lazy" alt="' + w.title + '" src="img/projects/' + w.id + '.jpg"><figcaption class="mono">' + w.title + '</figcaption>';
+      strip.appendChild(f);
+    });
+    gEl.appendChild(strip);
+  }
+  function initGallery() {
+    try {
+      if (!window.K8Gallery) throw new Error('no bundle');
+      var items = WORKS.map(function (w) { return { image: 'img/projects/' + w.id + '.jpg', text: w.title }; });
+      gallery = window.K8Gallery.createGallery(gEl, {
+        items: items,
+        onIndex: function (i) { $('#g-count').textContent = pad(i + 1) + ' / ' + pad(WORKS.length); }
+      });
+      gallery.setProgress(0);
+      if (io) {
+        var gio = new IntersectionObserver(function (es) { es.forEach(function (e) { gallery.setActive(e.isIntersecting && !reduce); }); });
+        gio.observe(st.gallery);
+      }
+      tick();
+    } catch (err) { galleryFallback(); }
+  }
+  var fontsReady = (document.fonts && document.fonts.load) ? Promise.race([document.fonts.load('bold 30px Montserrat'), new Promise(function (r) { setTimeout(r, 2500); })]) : Promise.resolve();
+  fontsReady.then(initGallery, initGallery);
+
+  /* ---------- înclinare 3D (TiltedCard, vanilla) ---------- */
+  function Spring(v, k, c, m) { this.v = v; this.t = v; this.k = k; this.c = c; this.m = m; this.vel = 0; }
+  Spring.prototype.step = function (dt) { var a = (-this.k * (this.v - this.t) - this.c * this.vel) / this.m; this.vel += a * dt; this.v += this.vel * dt; };
+  Spring.prototype.settled = function () { return Math.abs(this.vel) < 0.02 && Math.abs(this.v - this.t) < 0.02; };
+  var live = [], raf = 0, last = 0;
+  function frame(now) {
+    var dt = Math.min(0.033, (now - last) / 1000 || 0.016); last = now;
+    live = live.filter(function (T) { return T.step(dt); });
+    raf = live.length ? requestAnimationFrame(frame) : 0;
+  }
+  function Tilt(el, opts) {
+    var inner = $('.tilt-inner', el), tip = $('.tilt-tip', el), self = this;
+    var sp = { k: 100, c: 30, m: 2 };
+    var rx = new Spring(0, sp.k, sp.c, sp.m), ry = new Spring(0, sp.k, sp.c, sp.m), sc = new Spring(1, sp.k, sp.c, sp.m);
+    var op = new Spring(0, sp.k, sp.c, sp.m), rot = new Spring(0, 350, 30, 1);
+    var tx = 0, ty = 0, lastY = 0, all = [rx, ry, sc, op, rot];
+    this.step = function (dt) {
+      all.forEach(function (s) { s.step(dt); });
+      inner.style.transform = 'rotateX(' + rx.v.toFixed(2) + 'deg) rotateY(' + ry.v.toFixed(2) + 'deg) scale(' + sc.v.toFixed(3) + ')';
+      if (tip) { tip.style.opacity = clamp(op.v, 0, 1).toFixed(2); tip.style.transform = 'translate(' + (tx + 14) + 'px,' + (ty + 14) + 'px) rotate(' + rot.v.toFixed(1) + 'deg)'; }
+      return !all.every(function (s) { return s.settled(); });
+    };
+    function wake() { if (live.indexOf(self) < 0) live.push(self); if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); } }
+    el.addEventListener('mouseenter', function () { sc.t = opts.scale; op.t = 1; wake(); });
+    el.addEventListener('mousemove', function (e) {
+      var r = el.getBoundingClientRect(), ox = e.clientX - r.left - r.width / 2, oy = e.clientY - r.top - r.height / 2;
+      rx.t = (oy / (r.height / 2)) * -opts.amp; ry.t = (ox / (r.width / 2)) * opts.amp;
+      tx = e.clientX - r.left; ty = e.clientY - r.top;
+      rot.t = -(oy - lastY) * 0.6; lastY = oy; wake();
+    });
+    el.addEventListener('mouseleave', function () { op.t = 0; sc.t = 1; rx.t = 0; ry.t = 0; rot.t = 0; wake(); });
+  }
+  if (fine && !reduce) $$('[data-tilt]').forEach(function (el) { new Tilt(el, { amp: +(el.getAttribute('data-amp') || 10), scale: +(el.getAttribute('data-scale') || 1.05) }); });
+
+  /* ---------- filtre + lightbox ---------- */
+  var chips = $$('#chips .chip'), gcards = $$('#grid .gitem');
+  chips.forEach(function (c) {
+    c.addEventListener('click', function () {
+      chips.forEach(function (x) { x.setAttribute('aria-pressed', String(x === c)); });
+      var f = c.getAttribute('data-filter');
+      gcards.forEach(function (g) { g.hidden = !(f === '*' || g.getAttribute('data-cat') === f); });
+    });
+  });
+  var lb = $('#lb'), lbList = [], lbIdx = 0, lastFocus = null;
+  function lbShow(i) {
+    lbIdx = (i + lbList.length) % lbList.length;
+    var w = byId[lbList[lbIdx]];
+    var img = $('#lb-img'); img.src = 'img/projects/' + w.id + '.jpg'; img.alt = w.title + ' – ' + w.cat;
+    $('#lb-title').textContent = w.title; $('#lb-cat').textContent = w.cat;
+    $('#lb-count').textContent = pad(lbIdx + 1) + ' / ' + pad(lbList.length);
+  }
+  function lbOpen(id, list) {
+    lastFocus = document.activeElement; lbList = list; lbShow(list.indexOf(id));
+    lb.classList.add('open'); document.body.style.overflow = 'hidden'; $('#lb-x').focus();
+  }
+  function lbClose() { lb.classList.remove('open'); document.body.style.overflow = ''; if (lastFocus && lastFocus.focus) lastFocus.focus(); }
+  $$('[data-open]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var id = b.getAttribute('data-open');
+      var inGrid = !!b.closest('#grid');
+      var list = inGrid ? gcards.filter(function (g) { return !g.hidden; }).map(function (g) { return g.getAttribute('data-open'); }) : WORKS.map(function (w) { return w.id; });
+      lbOpen(id, list);
+    });
+  });
+  $('#lb-x').addEventListener('click', lbClose);
+  $('#lb-p').addEventListener('click', function () { lbShow(lbIdx - 1); });
+  $('#lb-n').addEventListener('click', function () { lbShow(lbIdx + 1); });
+  lb.addEventListener('click', function (e) { if (e.target === lb) lbClose(); });
+  document.addEventListener('keydown', function (e) {
+    if (!lb.classList.contains('open')) return;
+    if (e.key === 'Escape') lbClose(); else if (e.key === 'ArrowLeft') lbShow(lbIdx - 1); else if (e.key === 'ArrowRight') lbShow(lbIdx + 1);
+  });
+
+  /* ---------- copiere telefon ---------- */
+  var cp = $('#copy-phone');
+  cp.addEventListener('click', function () {
+    var txt = '079 514 147', done = function () { cp.textContent = 'Copiat'; setTimeout(function () { cp.textContent = 'Copiază numărul'; }, 1800); };
+    var sel = function () { var r = document.createRange(); r.selectNodeContents($('#phone')); var s = window.getSelection(); s.removeAllRanges(); s.addRange(r); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, sel); else sel();
+  });
+})();
+</script>
+
+</body>
+</html>
