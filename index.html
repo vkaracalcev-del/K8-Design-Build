@@ -243,6 +243,28 @@ img { display: block; max-width: 100%; }
   .bd-copy .meter { max-width: none; }
 }
 
+/* ---------- 2. manifest: fraza se aprinde cuvânt cu cuvânt, lucrările se așază în stivă ---------- */
+.mf-grid { position: absolute; inset: 0; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: clamp(24px, 5vw, 80px); align-items: center; padding: clamp(84px, 12vh, 110px) var(--gutter) clamp(24px, 6vh, 56px); }
+.mf-copy { display: flex; flex-direction: column; gap: 22px; min-width: 0; }
+.mf-text { margin: 0; font-family: var(--f-display); font-weight: 800; text-transform: uppercase; line-height: 1.02; font-size: clamp(34px, 5.2vw, 84px); max-width: 15ch; text-wrap: balance; }
+.mw { color: rgba(21,19,15,.26); transition: color .5s ease; }
+.mw.lit { color: var(--ink); }
+.mf-stack { position: relative; justify-self: center; width: min(100%, 360px); aspect-ratio: 3 / 4.15; min-width: 0; }
+.mf-card { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 8px; padding: 10px 10px 12px; background: var(--paper); color: var(--ink); border: 1.5px solid var(--ink); text-align: left; cursor: pointer; transition: transform .85s cubic-bezier(.22,1,.36,1), opacity .6s ease; will-change: transform; }
+.mf-img { flex: 1 1 0; min-height: 0; overflow: hidden; display: block; }
+.mf-img img { width: 100%; height: 100%; object-fit: cover; }
+.mf-cap { display: flex; justify-content: space-between; gap: 8px; }
+.mf-cap b { font-weight: 500; }
+.mf-card[data-d="x"] { opacity: 0; transform: translateY(54px) rotate(3deg); pointer-events: none; }
+.mf-card[data-d="0"] { opacity: 1; transform: rotate(-1.5deg); z-index: 3; }
+.mf-card[data-d="1"] { opacity: 1; transform: translate(-28px, -18px) rotate(-6deg); z-index: 2; }
+.mf-card[data-d="2"] { opacity: 1; transform: translate(-56px, -34px) rotate(-10deg); z-index: 1; }
+@media (max-width: 860px) {
+  .mf-grid { grid-template-columns: minmax(0, 1fr); align-content: center; gap: 22px; padding-top: 78px; padding-bottom: 28px; }
+  .mf-text { font-size: clamp(30px, 9vw, 46px); max-width: 16ch; }
+  .mf-stack { width: min(56%, 226px); aspect-ratio: 3 / 3.8; justify-self: end; margin: 46px 58px 0 0; }
+}
+
 /* ---------- mișcare redusă ---------- */
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
@@ -263,6 +285,10 @@ img { display: block; max-width: 100%; }
   .bd-steps p { display: block !important; }
   .bd-steps li:not(.on) { display: grid !important; }
   .bd-stage { width: min(100%, 720px); }
+  .mf-grid { position: relative; padding-top: 100px; padding-bottom: 60px; }
+  .mw { color: var(--ink) !important; }
+  .mf-stack { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; aspect-ratio: auto; width: 100%; margin: 0; justify-self: stretch; }
+  .mf-card { position: relative; inset: auto; aspect-ratio: 3 / 4; transform: none !important; opacity: 1 !important; pointer-events: auto !important; }
   :root { --manifesto-wipe: 100%; --packet-alpha: 1; --packet-enter: 0px; --packet-scale: 1; --packet-copy-x: 0px; --packet-meter: 1; --hero-type-alpha: 1; --meta-alpha: 1; --season-y: 0%; --season-scale: 1.08; }
 }
 </style>
@@ -302,11 +328,17 @@ img { display: block; max-width: 100%; }
 
   <!-- 2. Manifest -->
   <section class="stage stage--manifesto ground-cream" data-stage="manifesto" aria-label="Manifest">
-    <div class="pin center">
-      <p class="mono dim" data-rev>Cum lucrăm</p>
-      <div class="manifesto" data-split data-split-each>
-        <p class="m-base">Design funcțional și execuție completă. Tu ai control total asupra procesului și bugetului.</p>
-        <p class="m-fill" aria-hidden="true">Design funcțional și execuție completă. Tu ai control total asupra procesului și bugetului.</p>
+    <div class="pin">
+      <div class="mf-grid">
+        <div class="mf-copy">
+          <p class="mono dim" data-rev>Cum lucrăm</p>
+          <p class="mf-text"><span class="mw">Design</span> <span class="mw">funcțional</span> <span class="mw">și</span> <span class="mw">execuție</span> <span class="mw">completă.</span> <span class="mw">Tu</span> <span class="mw">ai</span> <span class="mw">control</span> <span class="mw">total</span> <span class="mw">asupra</span> <span class="mw">procesului</span> <span class="mw">și</span> <span class="mw">bugetului.</span></p>
+        </div>
+        <div class="mf-stack" id="mf-stack">
+        <button type="button" class="mf-card" data-d="x" data-open="149484879" aria-label="Deschide lucrarea Living"><span class="mf-img"><img src="img/projects/149484879.jpg" alt="Living – Living" loading="lazy"></span><span class="mf-cap mono"><b>Living</b><span>Living</span></span></button>
+        <button type="button" class="mf-card" data-d="x" data-open="256034891" aria-label="Deschide lucrarea Diplomat &amp; Orange"><span class="mf-img"><img src="img/projects/256034891.jpg" alt="Diplomat &amp; Orange – Bucătărie" loading="lazy"></span><span class="mf-cap mono"><b>Diplomat &amp; Orange</b><span>Bucătărie</span></span></button>
+        <button type="button" class="mf-card" data-d="x" data-open="256035753" aria-label="Deschide lucrarea Bold Comfort"><span class="mf-img"><img src="img/projects/256035753.jpg" alt="Bold Comfort – Dormitor" loading="lazy"></span><span class="mf-cap mono"><b>Bold Comfort</b><span>Dormitor</span></span></button>
+        </div>
       </div>
     </div>
   </section>
@@ -353,21 +385,7 @@ img { display: block; max-width: 100%; }
   </section>
 
   <!-- 6. Peisaj -->
-  <section class="stage stage--season ground-cream" data-stage="season" aria-label="Camerele noastre">
-    <div class="pin">
-      <canvas class="season-canvas" id="season-canvas" aria-hidden="true"></canvas>
-      <div class="season-content">
-        <h2 class="display" data-split>Fiecare cameră, pentru cine locuiește în ea</h2>
-        <div class="chapters" id="chapters">
-          <div class="chap" data-rev><span class="mono dim">Living · 4 lucrări</span><h3>Living</h3><p>Spațiul în care se adună familia, proiectat pentru uz zilnic.</p></div>
-          <div class="chap" data-rev><span class="mono dim">Dormitor · 6 lucrări</span><h3>Dormitor</h3><p>Lumină, liniște și materiale alese cu grijă.</p></div>
-          <div class="chap" data-rev><span class="mono dim">Bucătărie · 1 lucrare</span><h3>Bucătărie</h3><p>Funcțională înainte de toate: fiecare element are rostul lui.</p></div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- Bandă: portofoliu complet -->
+    <!-- Bandă: portofoliu complet -->
   <section class="band ground-dark" id="portofoliu" aria-label="Portofoliu complet">
     <div class="band-head">
       <h2 class="display" data-split>Portofoliu</h2>
@@ -635,7 +653,7 @@ ${Rt(s)}`),this.program=t.createProgram(),t.attachShader(this.program,p),t.attac
     var x = c.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0);
     return { x: x, w: w, h: h };
   }
-  var heroC = $('#hero-canvas'), seasonC = $('#season-canvas'), hs, ss;
+  var heroC = $('#hero-canvas'), hs;
   function drawHero(t) {
     var x = hs.x, w = hs.w, h = hs.h, cell = Math.max(30, Math.round(w / 40));
     x.clearRect(0, 0, w, h); x.lineCap = 'round'; x.lineWidth = 1.6;
@@ -650,33 +668,19 @@ ${Rt(s)}`),this.program=t.createProgram(),t.attachShader(this.program,p),t.attac
       x.beginPath(); x.moveTo(cx - dx, cy - dy); x.lineTo(cx + dx, cy + dy); x.stroke();
     }
   }
-  function drawSeason(t) {
-    var x = ss.x, w = ss.w, h = ss.h, N = 22;
-    x.clearRect(0, 0, w, h); x.lineJoin = 'round';
-    for (var i = 0; i < N; i++) {
-      var base = (i + 1) / (N + 1) * h, acc = i % 5 === 0;
-      x.beginPath();
-      for (var px = 0; px <= w + 12; px += 12) {
-        var y = base + Math.sin(px * 0.004 + t * 0.0003 + i * 0.45) * h * 0.028 + Math.sin(px * 0.011 - t * 0.0002 + i * 0.9) * h * 0.011;
-        if (px === 0) x.moveTo(px, y); else x.lineTo(px, y);
-      }
-      x.strokeStyle = acc ? 'rgba(126,95,15,.85)' : 'rgba(21,19,15,.26)'; x.lineWidth = acc ? 1.8 : 1.1; x.stroke();
-    }
-  }
-  var vis = { hero: false, season: false };
-  function sizeCanvases() { hs = fit(heroC); ss = fit(seasonC); drawHero(0); drawSeason(0); }
+  var vis = { hero: false };
+  function sizeCanvases() { hs = fit(heroC); drawHero(0); }
   sizeCanvases();
   var resizeT; window.addEventListener('resize', function () { clearTimeout(resizeT); resizeT = setTimeout(function () { sizeCanvases(); }, 120); });
   function loop(t) {
     if (vis.hero) drawHero(t);
-    if (vis.season) drawSeason(t);
     requestAnimationFrame(loop);
   }
   if (!reduce && io) {
     var cio = new IntersectionObserver(function (es) {
-      es.forEach(function (e) { vis[e.target === heroC ? 'hero' : 'season'] = e.isIntersecting; });
+      es.forEach(function (e) { vis.hero = e.isIntersecting; });
     }, { rootMargin: '10% 0px' });
-    cio.observe(heroC); cio.observe(seasonC);
+    cio.observe(heroC);
     requestAnimationFrame(loop);
   }
 
@@ -687,12 +691,6 @@ ${Rt(s)}`),this.program=t.createProgram(),t.attachShader(this.program,p),t.attac
   function prog(el) { var r = el.getBoundingClientRect(), t = r.height - window.innerHeight; return t <= 0 ? 0 : clamp(-r.top / t, 0, 1); }
   var easeOut = function (t) { return 1 - Math.pow(1 - t, 3); };
 
-  var chaps = $$('#chapters .chap');
-  var curChap = -1;
-  function setChap(ch) {
-    if (ch === curChap) return; curChap = ch;
-    chaps.forEach(function (c, i) { c.classList.toggle('on', i === ch); });
-  }
 
   /* ---------- procesul: de la schiță la randare (SVG izometric, condus de scroll) ---------- */
   var build = (function () {
@@ -967,6 +965,18 @@ ${Rt(s)}`),this.program=t.createProgram(),t.attachShader(this.program,p),t.attac
     return { set: set, steps: steps };
   })();
 
+  var mfWords = $$('.mw'), mfCards = $$('.mf-card'), mfLit = -1, mfCur = -2, MF_BEATS = [1, 3, 6];
+  function setManifest(m) {
+    var lit = Math.round(clamp((m - 0.06) / 0.78, 0, 1) * mfWords.length);
+    if (lit === mfLit) return;
+    mfLit = lit;
+    mfWords.forEach(function (w, i) { w.classList.toggle('lit', i < lit); });
+    var cur = -1; MF_BEATS.forEach(function (b, i) { if (lit >= b) cur = i; });
+    if (cur === mfCur) return;
+    mfCur = cur;
+    mfCards.forEach(function (c, i) { var d = cur - i; c.setAttribute('data-d', d < 0 ? 'x' : String(Math.min(d, 2))); });
+  }
+
   var gallery = null;
   function tick() {
     ticking = false;
@@ -979,18 +989,15 @@ ${Rt(s)}`),this.program=t.createProgram(),t.attachShader(this.program,p),t.attac
     var m = prog(st.manifesto);
     sv('--manifesto-wipe', (clamp((m - 0.08) / 0.8, 0, 1) * 100).toFixed(2) + '%');
     sv('--manifesto-scale', (1 + 0.05 * m).toFixed(4));
+    setManifest(m);
     var g = prog(st.gallery);
     if (gallery) gallery.setProgress(clamp((g - 0.05) / 0.9, 0, 1));
     build.set(clamp((prog(st.build) - 0.03) / 0.94, 0, 1) * 7);
-    var s = prog(st.season);
-    sv('--season-y', (-4 + 8 * s).toFixed(2) + '%');
-    sv('--season-scale', (1.1 - 0.045 * s).toFixed(4));
-    setChap(Math.min(2, Math.floor(s * 3)));
     nav.classList.toggle('compact', window.scrollY > 50);
   }
   var ticking = false;
   function onScroll() { if (!ticking) { ticking = true; requestAnimationFrame(tick); } }
-  if (reduce) { setChap(0); chaps.forEach(function (c) { c.classList.add('on'); }); build.set(7); }
+  if (reduce) { build.set(7); mfWords.forEach(function (w) { w.classList.add('lit'); }); }
   else { window.addEventListener('scroll', onScroll, { passive: true }); window.addEventListener('resize', onScroll); tick(); }
 
   /* ---------- procesul: click pe etapă ---------- */
