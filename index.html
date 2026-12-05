@@ -71,7 +71,7 @@ img { display: block; max-width: 100%; }
 
 /* ---------- scene fixate ---------- */
 .stage { position: relative; }
-.pin { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }
+.pin { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; overflow: clip; }
 .stage--hero { height: 280vh; height: 280svh; }
 .stage--manifesto { height: 260vh; height: 260svh; }
 .stage--rail { height: 340vh; height: 340svh; }
@@ -212,6 +212,37 @@ img { display: block; max-width: 100%; }
 
 @media (max-width: 560px) { .lock-top { letter-spacing: .26em; } .cue-scroll { display: none; } }
 
+/* ---------- 5. procesul: de la schiță la randare ---------- */
+.stage--build { height: 900vh; height: 900svh; }
+.bd-grid { position: absolute; inset: 0; display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: clamp(20px, 4vw, 64px); align-items: center; padding: clamp(84px, 12vh, 110px) var(--gutter) clamp(24px, 5vh, 48px); }
+.bd-copy { min-width: 0; }
+.bd-copy .display { font-size: clamp(34px, 4.6vw, 72px); margin: 12px 0 clamp(14px, 3vh, 28px); }
+.bd-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: clamp(6px, 1.3vh, 12px); }
+.bd-steps li { display: grid; grid-template-columns: 34px 1fr; gap: 12px; align-items: baseline; opacity: .34; cursor: pointer; transition: opacity .35s ease; }
+.bd-steps li.done { opacity: .62; }
+.bd-steps li.on { opacity: 1; }
+.bd-steps .n { font-family: var(--f-mono); font-size: 11px; color: var(--gold); letter-spacing: .1em; }
+.bd-steps h3 { margin: 0; font-family: var(--f-display); font-weight: 800; text-transform: uppercase; font-size: clamp(18px, 1.9vw, 27px); line-height: 1.05; }
+.bd-steps p { display: none; margin: 4px 0 0; color: var(--mute); font-size: 14px; max-width: 44ch; }
+.bd-steps li.on p { display: block; }
+.bd-steps li:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
+.bd-copy .pk-status { margin: clamp(12px, 2.4vh, 24px) 0 10px; }
+.bd-copy .meter i { transform: scaleX(0); }
+.bd-stage { position: relative; justify-self: end; width: min(100%, calc((100svh - 190px) * 4 / 3)); aspect-ratio: 4 / 3; background: #0a0908; border: 1px solid rgba(212,175,55,.3); overflow: hidden; }
+.bd-stage svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.bd-hud { position: absolute; left: 14px; right: 14px; top: 12px; display: flex; justify-content: space-between; gap: 12px; color: var(--gold); pointer-events: none; z-index: 2; }
+.bd-render { position: absolute; inset: 0; opacity: 0; clip-path: inset(100% 0 0 0); z-index: 1; background: #0a0908; }
+.bd-render img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.bd-tag { position: absolute; left: 14px; bottom: 12px; padding: 6px 10px; background: rgba(14,13,11,.82); color: var(--cream); border: 1px solid rgba(212,175,55,.45); }
+@media (max-width: 860px) {
+  .bd-grid { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto; align-content: center; gap: 16px; padding-top: 78px; padding-bottom: 28px; }
+  .bd-stage { order: -1; justify-self: center; width: min(100%, calc((100svh - 330px) * 4 / 3), 640px); min-width: 240px; }
+  .bd-copy .display { font-size: clamp(28px, 8.4vw, 40px); margin-bottom: 12px; }
+  .bd-steps li:not(.on) { display: none; }
+  .bd-steps p { font-size: 13px; }
+  .bd-copy .meter { max-width: none; }
+}
+
 /* ---------- mișcare redusă ---------- */
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
@@ -227,6 +258,11 @@ img { display: block; max-width: 100%; }
   .season-content { padding: 80px 0 40px; }
   .js .w, .js [data-rev] { opacity: 1 !important; transform: none !important; transition: none !important; }
   .cue, .chap { --rev-o: 1; }
+  .bd-grid { position: relative; padding-top: 100px; padding-bottom: 60px; }
+  .bd-steps li { opacity: 1 !important; }
+  .bd-steps p { display: block !important; }
+  .bd-steps li:not(.on) { display: grid !important; }
+  .bd-stage { width: min(100%, 720px); }
   :root { --manifesto-wipe: 100%; --packet-alpha: 1; --packet-enter: 0px; --packet-scale: 1; --packet-copy-x: 0px; --packet-meter: 1; --hero-type-alpha: 1; --meta-alpha: 1; --season-y: 0%; --season-scale: 1.08; }
 }
 </style>
@@ -237,7 +273,7 @@ img { display: block; max-width: 100%; }
   <a class="brand" href="#top" data-rev>K8 <b>Design Build</b></a>
   <button class="menu-btn" id="menu-btn" type="button" aria-label="Meniu" aria-expanded="false" aria-controls="nav-links">&#9776;</button>
   <div class="nav-links mono" id="nav-links">
-    <a href="#lucrari" data-rev>Lucrări</a>
+    
     <a href="#galerie" data-rev>Galerie</a>
     <a href="#proces" data-rev>Proces</a>
     <a href="#portofoliu" data-rev>Portofoliu</a>
@@ -276,67 +312,7 @@ img { display: block; max-width: 100%; }
   </section>
 
   <!-- 3. Șina orizontală -->
-  <section class="stage stage--rail ground-cream" id="lucrari" data-stage="rail" aria-label="Lucrări alese">
-    <div class="pin">
-      <div class="rail-head">
-        <h2 class="display" data-split>Lucrări alese</h2>
-        <p class="mono dim" data-rev>6 din 13 &middot; derulează &rarr;</p>
-      </div>
-      <div class="rail-track" id="rail-track">
-        <article class="rcard" data-rev>
-          <button type="button" class="tilt plate" data-tilt data-amp="9" data-scale="1.05" data-open="149484879" aria-label="Deschide lucrarea Living">
-            <span class="tilt-inner"><img src="img/projects/149484879.jpg" alt="Living – Living" loading="lazy"></span>
-            <span class="tilt-tip" aria-hidden="true">Living · deschide</span>
-          </button>
-          <h3 class="rtitle" data-rev>Living</h3>
-          <p class="rmeta mono" data-rev><span>Living</span><b>Nr. 01</b></p>
-        </article>
-        <article class="rcard" data-rev>
-          <button type="button" class="tilt plate" data-tilt data-amp="9" data-scale="1.05" data-open="256034891" aria-label="Deschide lucrarea Diplomat &amp; Orange">
-            <span class="tilt-inner"><img src="img/projects/256034891.jpg" alt="Diplomat &amp; Orange – Bucătărie" loading="lazy"></span>
-            <span class="tilt-tip" aria-hidden="true">Diplomat &amp; Orange · deschide</span>
-          </button>
-          <h3 class="rtitle" data-rev>Diplomat &amp; Orange</h3>
-          <p class="rmeta mono" data-rev><span>Bucătărie</span><b>Nr. 02</b></p>
-        </article>
-        <article class="rcard" data-rev>
-          <button type="button" class="tilt plate" data-tilt data-amp="9" data-scale="1.05" data-open="256035753" aria-label="Deschide lucrarea Bold Comfort">
-            <span class="tilt-inner"><img src="img/projects/256035753.jpg" alt="Bold Comfort – Dormitor" loading="lazy"></span>
-            <span class="tilt-tip" aria-hidden="true">Bold Comfort · deschide</span>
-          </button>
-          <h3 class="rtitle" data-rev>Bold Comfort</h3>
-          <p class="rmeta mono" data-rev><span>Dormitor</span><b>Nr. 03</b></p>
-        </article>
-        <article class="rcard" data-rev>
-          <button type="button" class="tilt plate" data-tilt data-amp="9" data-scale="1.05" data-open="245754965" aria-label="Deschide lucrarea Blue Elegance">
-            <span class="tilt-inner"><img src="img/projects/245754965.jpg" alt="Blue Elegance – Living" loading="lazy"></span>
-            <span class="tilt-tip" aria-hidden="true">Blue Elegance · deschide</span>
-          </button>
-          <h3 class="rtitle" data-rev>Blue Elegance</h3>
-          <p class="rmeta mono" data-rev><span>Living</span><b>Nr. 04</b></p>
-        </article>
-        <article class="rcard" data-rev>
-          <button type="button" class="tilt plate" data-tilt data-amp="9" data-scale="1.05" data-open="243334731" aria-label="Deschide lucrarea Luxury Art Deco">
-            <span class="tilt-inner"><img src="img/projects/243334731.jpg" alt="Luxury Art Deco – Living" loading="lazy"></span>
-            <span class="tilt-tip" aria-hidden="true">Luxury Art Deco · deschide</span>
-          </button>
-          <h3 class="rtitle" data-rev>Luxury Art Deco</h3>
-          <p class="rmeta mono" data-rev><span>Living</span><b>Nr. 05</b></p>
-        </article>
-        <article class="rcard" data-rev>
-          <button type="button" class="tilt plate" data-tilt data-amp="9" data-scale="1.05" data-open="245087157" aria-label="Deschide lucrarea Camera unei adolescente">
-            <span class="tilt-inner"><img src="img/projects/245087157.jpg" alt="Camera unei adolescente – Dormitor" loading="lazy"></span>
-            <span class="tilt-tip" aria-hidden="true">Camera unei adolescente · deschide</span>
-          </button>
-          <h3 class="rtitle" data-rev>Camera unei adolescente</h3>
-          <p class="rmeta mono" data-rev><span>Dormitor</span><b>Nr. 06</b></p>
-        </article>
-      </div>
-      <div class="rail-meter" aria-hidden="true"><i></i></div>
-    </div>
-  </section>
-
-  <!-- 4. Galerie circulară WebGL -->
+    <!-- 4. Galerie circulară WebGL -->
   <section class="stage stage--gallery ground-dark" id="galerie" data-stage="gallery" aria-label="Toate lucrările, galerie circulară">
     <div class="pin">
       <div class="g-head">
@@ -349,35 +325,28 @@ img { display: block; max-width: 100%; }
   </section>
 
   <!-- 5. Dosarul tipărit -->
-  <section class="stage stage--packet ground-dark" id="proces" data-stage="packet" aria-label="Procesul de lucru">
+  <section class="stage stage--build ground-dark" id="proces" data-stage="build" aria-label="Procesul de lucru: de la schiță la randare">
     <div class="pin">
-      <div class="pk-grid">
-        <div class="packet-copy">
+      <div class="bd-grid">
+        <div class="bd-copy">
           <p class="mono accent" data-rev>Procesul</p>
-          <h2 class="display" data-split>De la schiță la predare</h2>
-          <ol class="cues" id="cues">
-            <li class="cue" data-rev><span class="n">01</span><div><h3>Design funcțional</h3><p>Planuri și randări gândite pentru felul în care se folosește spațiul.</p></div></li>
-            <li class="cue" data-rev><span class="n">02</span><div><h3>Buget și proces</h3><p>Control total asupra costurilor și a etapelor, de la început.</p></div></li>
-            <li class="cue" data-rev><span class="n">03</span><div><h3>Execuție completă</h3><p>Aceeași echipă duce proiectul din desen în realitate.</p></div></li>
-            <li class="cue" data-rev><span class="n">04</span><div><h3>Predare</h3><p>Spațiul gata de folosit, așa cum a fost proiectat.</p></div></li>
+          <h2 class="display" data-split>De la schiță la randare</h2>
+          <ol class="bd-steps" id="bd-steps">
+            <li data-name="Schiță și plan" tabindex="0" role="button"><span class="n">01</span><div><h3>Schiță și plan</h3><p>Planul și schița: funcțional, pe măsurile spațiului tău.</p></div></li>
+            <li data-name="Armătură" tabindex="0" role="button"><span class="n">02</span><div><h3>Armătură</h3><p>Armătura: scheletul care dă rezistență structurii.</p></div></li>
+            <li data-name="Turnare beton" tabindex="0" role="button"><span class="n">03</span><div><h3>Turnare beton</h3><p>Betonul se toarnă și se vibrează: baza solidă a proiectului.</p></div></li>
+            <li data-name="Șpăcluire" tabindex="0" role="button"><span class="n">04</span><div><h3>Șpăcluire</h3><p>Pereții se șpăcluiesc și se șlefuiesc, gata pentru finisaj.</p></div></li>
+            <li data-name="Pardoseală" tabindex="0" role="button"><span class="n">05</span><div><h3>Pardoseală</h3><p>Se montează pardoseala aleasă: parchet, gresie sau alt material.</p></div></li>
+            <li data-name="Finisaje" tabindex="0" role="button"><span class="n">06</span><div><h3>Finisaje</h3><p>Se aplică materialele de finisaj: vopsea, panouri, plinte, mobilier.</p></div></li>
+            <li data-name="Randare finală" tabindex="0" role="button"><span class="n">07</span><div><h3>Randare finală</h3><p>Spațiul gata, exact cum a fost proiectat.</p></div></li>
           </ol>
-          <p class="pk-status mono" id="pk-status" aria-live="polite">Stadiu: în așteptare</p>
-          <div class="meter" aria-hidden="true"><i></i></div>
+          <p class="pk-status mono" id="bd-status" aria-live="polite">Etapa 01 / 07 · Schiță și plan</p>
+          <div class="meter" aria-hidden="true"><i id="bd-meter"></i></div>
         </div>
-        <div class="packet-wrap">
-          <div class="packet" aria-label="Dosar de proiect: Living">
-            <div class="pk-head">
-              <span class="mono">Dosar de proiect · K8</span>
-              <span class="pk-name">Living</span>
-            </div>
-            <div class="pk-plate"><img src="img/living-cover.jpg" alt="Living, design interior K8 Design Build"></div>
-            <div class="pk-foot">
-              <div class="pk-row"><span>Proiect</span><span id="pk-r1">—</span></div>
-              <div class="pk-row"><span>Stadiu</span><span id="pk-r2">în așteptare</span></div>
-              <div class="pk-row"><span>Echipă</span><span id="pk-r3">—</span></div>
-            </div>
-            <div class="perf" aria-hidden="true"></div>
-          </div>
+        <div class="bd-stage" aria-hidden="true">
+          <svg id="bd-svg" viewBox="0 0 800 600" preserveAspectRatio="xMidYMid meet"></svg>
+          <div class="bd-hud mono"><span id="bd-hud-n">Etapa 01 / 07</span><span id="bd-hud-t">Schiță și plan</span></div>
+          <div class="bd-render" id="bd-render"><img src="img/living-cover.jpg" alt="Living, randare finală, K8 Design Build" loading="lazy"><div class="bd-tag mono">Randare finală · Living · K8 Design Build</div></div>
         </div>
       </div>
     </div>
@@ -697,7 +666,7 @@ ${Rt(s)}`),this.program=t.createProgram(),t.attachShader(this.program,p),t.attac
   var vis = { hero: false, season: false };
   function sizeCanvases() { hs = fit(heroC); ss = fit(seasonC); drawHero(0); drawSeason(0); }
   sizeCanvases();
-  var resizeT; window.addEventListener('resize', function () { clearTimeout(resizeT); resizeT = setTimeout(function () { sizeCanvases(); measureRail(); }, 120); });
+  var resizeT; window.addEventListener('resize', function () { clearTimeout(resizeT); resizeT = setTimeout(function () { sizeCanvases(); }, 120); });
   function loop(t) {
     if (vis.hero) drawHero(t);
     if (vis.season) drawSeason(t);
@@ -713,33 +682,290 @@ ${Rt(s)}`),this.program=t.createProgram(),t.attachShader(this.program,p),t.attac
 
   /* ---------- motorul de scroll: un singur handler -> variabile CSS ---------- */
   var st = {}; $$('[data-stage]').forEach(function (s) { st[s.getAttribute('data-stage')] = s; });
-  var track = $('#rail-track'), railOverflow = 0;
-  function measureRail() { railOverflow = Math.max(0, track.scrollWidth - window.innerWidth); }
-  measureRail();
   var vars = {};
   function sv(k, v) { if (vars[k] !== v) { vars[k] = v; root.style.setProperty(k, v); } }
   function prog(el) { var r = el.getBoundingClientRect(), t = r.height - window.innerHeight; return t <= 0 ? 0 : clamp(-r.top / t, 0, 1); }
   var easeOut = function (t) { return 1 - Math.pow(1 - t, 3); };
 
-  var cues = $$('#cues .cue'), chaps = $$('#chapters .chap');
-  var PHASES = [
-    { s: 'Stadiu: în așteptare', r: ['—', 'în așteptare', '—'] },
-    { s: 'Stadiu: design funcțional', r: ['Living · design interior', 'design', '—'] },
-    { s: 'Stadiu: buget și proces', r: ['Living · design interior', 'buget și proces', 'K8 Design Build'] },
-    { s: 'Stadiu: execuție completă', r: ['Living · design interior', 'execuție', 'K8 Design Build'] },
-    { s: 'Stadiu: predat', r: ['Living · design interior', 'predat', 'K8 Design Build'] }
-  ];
-  var curPhase = -1, curChap = -1;
-  function setPhase(ph) {
-    if (ph === curPhase) return; curPhase = ph;
-    cues.forEach(function (c, i) { c.classList.toggle('on', i < ph); });
-    $('#pk-status').textContent = PHASES[ph].s;
-    $('#pk-r1').textContent = PHASES[ph].r[0]; $('#pk-r2').textContent = PHASES[ph].r[1]; $('#pk-r3').textContent = PHASES[ph].r[2];
-  }
+  var chaps = $$('#chapters .chap');
+  var curChap = -1;
   function setChap(ch) {
     if (ch === curChap) return; curChap = ch;
     chaps.forEach(function (c, i) { c.classList.toggle('on', i === ch); });
   }
+
+  /* ---------- procesul: de la schiță la randare (SVG izometric, condus de scroll) ---------- */
+  var build = (function () {
+    var svg = $('#bd-svg');
+    if (!svg) return { set: function () {}, steps: [] };
+    var NS = 'http://www.w3.org/2000/svg';
+    var S = 34, OX = 400, OY = 236, W = 9, D = 9, H = 6.6;
+    // izometric: x spre dreapta-jos, y spre stânga-jos, z în sus
+    function P(x, y, z) { return [OX + (x - y) * S * 0.866, OY + (x + y) * S * 0.5 - z * S]; }
+    function pts(a) { return a.map(function (p) { return p[0].toFixed(1) + ',' + p[1].toFixed(1); }).join(' '); }
+    function pathOf(a, close) { return 'M' + a.map(function (p) { return p[0].toFixed(1) + ' ' + p[1].toFixed(1); }).join(' L') + (close ? ' Z' : ''); }
+    function el(tag, attrs, parent) {
+      var e = document.createElementNS(NS, tag);
+      for (var k in attrs) e.setAttribute(k, attrs[k]);
+      (parent || svg).appendChild(e);
+      return e;
+    }
+    function seg(T, a, b) { return clamp((T - a) / (b - a), 0, 1); }
+    function stag(s, i, n, spread) { return clamp(s * (1 + spread) - (i / Math.max(1, n - 1)) * spread, 0, 1); }
+    function eio(t) { return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; }
+    function line(parent, d, stroke, w, extra) {
+      var a = { d: d, fill: 'none', stroke: stroke, 'stroke-width': w, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', pathLength: 1, 'stroke-dasharray': '1 1', 'stroke-dashoffset': 1 };
+      if (extra) for (var k in extra) a[k] = extra[k];
+      return el('path', a, parent);
+    }
+    function draw(e, v) { e.style.visibility = v <= 0.001 ? 'hidden' : 'visible'; e.setAttribute('stroke-dashoffset', (1 - v).toFixed(4)); }
+    function op(e, v) { e.setAttribute('opacity', clamp(v, 0, 1).toFixed(3)); e.style.display = v <= 0.002 ? 'none' : ''; }
+
+    // suprafețe: podea, perete stâng (x=0), perete drept (y=0)
+    var FL = [P(0, 0, 0), P(W, 0, 0), P(W, D, 0), P(0, D, 0)];
+    function WL(y0, y1, z0, z1) { return [P(0, y0, z0), P(0, y1, z0), P(0, y1, z1), P(0, y0, z1)]; }
+    function WR(x0, x1, z0, z1) { return [P(x0, 0, z0), P(x1, 0, z0), P(x1, 0, z1), P(x0, 0, z1)]; }
+    function floorRect(x0, x1, y0, y1, z) { return [P(x0, y0, z), P(x1, y0, z), P(x1, y1, z), P(x0, y1, z)]; }
+
+    var defs = el('defs', {});
+    var pat = el('pattern', { id: 'bd-speck', width: 22, height: 22, patternUnits: 'userSpaceOnUse' }, defs);
+    el('rect', { width: 22, height: 22, fill: '#8d887d' }, pat);
+    [[4, 5, 1.2, 0.2], [15, 3, 1, 0.16], [9, 14, 1.4, 0.18], [18, 17, 1, 0.22], [3, 18, 1.1, 0.14]].forEach(function (c) {
+      el('circle', { cx: c[0], cy: c[1], r: c[2], fill: 'rgba(0,0,0,' + c[3] + ')' }, pat);
+    });
+    var gl = el('linearGradient', { id: 'bd-glass', x1: 0, y1: 0, x2: 0, y2: 1 }, defs);
+    el('stop', { offset: 0, 'stop-color': '#d6e8f5' }, gl); el('stop', { offset: 1, 'stop-color': '#86aecb' }, gl);
+    var gg = el('radialGradient', { id: 'bd-glow', cx: 0.5, cy: 0.5, r: 0.5 }, defs);
+    el('stop', { offset: 0, 'stop-color': 'rgba(255,226,150,.55)' }, gg); el('stop', { offset: 1, 'stop-color': 'rgba(255,226,150,0)' }, gg);
+
+    var scene = el('g', {});
+    // 0. schiță de bază (fundal de plan)
+    var baseG = el('g', {}, scene);
+    el('polygon', { points: pts(FL), fill: 'rgba(212,175,55,.05)' }, baseG);
+    el('polygon', { points: pts(WL(0, D, 0, H)), fill: 'rgba(212,175,55,.035)' }, baseG);
+    el('polygon', { points: pts(WR(0, W, 0, H)), fill: 'rgba(212,175,55,.035)' }, baseG);
+
+    // 2. armătură
+    var rbG = el('g', {}, scene), rb = [], RB = '#d27a3c';
+    var NM = 8, i, j;
+    for (j = 0; j <= NM; j++) rb.push(line(rbG, pathOf([P(0, j * D / NM, 0.1), P(W, j * D / NM, 0.1)]), RB, 2.2));
+    for (i = 0; i <= NM; i++) rb.push(line(rbG, pathOf([P(i * W / NM, 0, 0.1), P(i * W / NM, D, 0.1)]), RB, 2.2));
+    var ties = [];
+    for (j = 0; j <= NM; j++) for (i = 0; i <= NM; i++) { var q = P(i * W / NM, j * D / NM, 0.1); ties.push(el('circle', { cx: q[0].toFixed(1), cy: q[1].toFixed(1), r: 2.4, fill: '#f0b27a' }, rbG)); }
+    for (i = 0; i <= NM; i++) rb.push(line(rbG, pathOf([P(0, i * D / NM, 0), P(0, i * D / NM, H)]), RB, 2));
+    for (j = 0; j <= 5; j++) rb.push(line(rbG, pathOf([P(0, 0, j * H / 5), P(0, D, j * H / 5)]), RB, 2));
+    for (i = 0; i <= NM; i++) rb.push(line(rbG, pathOf([P(i * W / NM, 0, 0), P(i * W / NM, 0, H)]), RB, 2));
+    for (j = 0; j <= 5; j++) rb.push(line(rbG, pathOf([P(0, 0, j * H / 5), P(W, 0, j * H / 5)]), RB, 2));
+
+    // 3. beton
+    var cnG = el('g', {}, scene);
+    var cnL = el('polygon', { fill: 'url(#bd-speck)', stroke: 'rgba(0,0,0,.25)', 'stroke-width': 1 }, cnG);
+    var cnR = el('polygon', { fill: 'url(#bd-speck)', stroke: 'rgba(0,0,0,.25)', 'stroke-width': 1 }, cnG);
+    var cnF = el('polygon', { fill: 'url(#bd-speck)', stroke: 'rgba(0,0,0,.25)', 'stroke-width': 1 }, cnG);
+    var pour = el('g', {}, scene);
+    var pipe = el('path', { fill: 'none', stroke: '#5a564d', 'stroke-width': 15, 'stroke-linecap': 'round' }, pour);
+    var spout = el('polygon', { fill: '#2f2c27' }, pour);
+    var stream = el('line', { stroke: '#a39d91', 'stroke-width': 6, 'stroke-linecap': 'round', 'stroke-dasharray': '9 7' }, pour);
+    var splash = el('ellipse', { rx: 20, ry: 7, fill: '#8d887d', opacity: 0.9 }, pour);
+
+    // 4. șpăcluire
+    var plG = el('g', {}, scene), NB = 9, bandsL = [], bandsR = [], DL = 0.7;
+    for (i = 0; i < NB; i++) {
+      bandsL.push(el('polygon', { fill: '#e7e0d1', stroke: 'rgba(0,0,0,.08)', 'stroke-width': 0.8 }, plG));
+      bandsR.push(el('polygon', { fill: '#ebe5d7', stroke: 'rgba(0,0,0,.08)', 'stroke-width': 0.8 }, plG));
+    }
+    var trL = el('polygon', { fill: '#c9ced3', stroke: '#6b7076', 'stroke-width': 1 }, plG);
+    var trR = el('polygon', { fill: '#c9ced3', stroke: '#6b7076', 'stroke-width': 1 }, plG);
+
+    // 5. pardoseală (parchet)
+    var flG = el('g', {}, scene), planks = [], WOOD = ['#b08254', '#a2744a', '#bd9161', '#98693f', '#ab7d52'];
+    var NR = 12, rw = D / NR, offs = [0, 1.1, 2.2, 0.55, 1.65, 2.75];
+    for (var r = 0; r < NR; r++) {
+      var x0 = 0, first = offs[r % 6] || 2.7, k = 0;
+      while (x0 < W - 0.01) {
+        var len = k === 0 ? first : 2.7, x1 = Math.min(W, x0 + len);
+        var poly = el('polygon', { points: pts(floorRect(x0, x1, r * rw, (r + 1) * rw, 0.03)), fill: WOOD[(r * 7 + k * 3) % 5], stroke: 'rgba(35,20,8,.4)', 'stroke-width': 0.8 }, flG);
+        planks.push(poly); x0 = x1; k++;
+      }
+    }
+
+    // 6. finisaje
+    var fnG = el('g', {}, scene);
+    var paintL = el('polygon', { fill: '#3d4c62' }, fnG);
+    var paintR = el('polygon', { fill: '#cdbfa8' }, fnG);
+    var panel = el('polygon', { points: pts(WR(6.6, 8.5, 0.55, 5.7)), fill: '#b85f3e' }, fnG);
+    var molds = [];
+    molds.push(line(fnG, pathOf(WL(1.0, 3.2, 1.0, 5.6), true), '#d4af37', 1.6));
+    molds.push(line(fnG, pathOf(WL(3.7, 5.9, 1.0, 5.6), true), '#d4af37', 1.6));
+    molds.push(line(fnG, pathOf(WR(6.8, 8.3, 0.8, 5.4), true), '#e6c25a', 1.4));
+    var win = el('g', {}, fnG);
+    el('polygon', { points: pts(WR(3.6, 6.1, 1.6, 5.0)), fill: 'url(#bd-glass)', stroke: '#f2efe8', 'stroke-width': 3 }, win);
+    el('path', { d: pathOf([P(4.85, 0, 1.6), P(4.85, 0, 5.0)]) + ' ' + pathOf([P(3.6, 0, 3.3), P(6.1, 0, 3.3)]), stroke: '#f2efe8', 'stroke-width': 2, fill: 'none' }, win);
+    var skirtL = el('polygon', { fill: '#14110d', stroke: '#d4af37', 'stroke-width': 1 }, fnG);
+    var skirtR = el('polygon', { fill: '#14110d', stroke: '#d4af37', 'stroke-width': 1 }, fnG);
+    var roller = el('line', { stroke: '#f2efe8', 'stroke-width': 3, 'stroke-linecap': 'round' }, fnG);
+
+    // mobilier
+    var fuG = el('g', {}, scene);
+    function box(parent, x0, x1, y0, y1, z0, z1, cT, cX, cY) {
+      var g = el('g', {}, parent);
+      el('polygon', { points: pts([P(x1, y0, z0), P(x1, y1, z0), P(x1, y1, z1), P(x1, y0, z1)]), fill: cX }, g);
+      el('polygon', { points: pts([P(x0, y1, z0), P(x1, y1, z0), P(x1, y1, z1), P(x0, y1, z1)]), fill: cY }, g);
+      el('polygon', { points: pts([P(x0, y0, z1), P(x1, y0, z1), P(x1, y1, z1), P(x0, y1, z1)]), fill: cT }, g);
+      return g;
+    }
+    var rug = el('g', {}, fuG);
+    el('polygon', { points: pts(floorRect(2.0, 7.0, 2.6, 6.8, 0.06)), fill: '#efe6d2', stroke: '#d4af37', 'stroke-width': 1.6 }, rug);
+    el('polygon', { points: pts(floorRect(2.4, 6.6, 3.0, 6.4, 0.07)), fill: 'none', stroke: '#b8923a', 'stroke-width': 1 }, rug);
+    var sofa = el('g', {}, fuG);
+    box(sofa, 2.2, 6.2, 0.4, 2.2, 0, 0.9, '#3d5073', '#26344e', '#2e3f5c');
+    box(sofa, 2.2, 6.2, 0.4, 0.95, 0.9, 2.0, '#34456a', '#22304a', '#2a3a57');
+    box(sofa, 2.2, 2.6, 0.95, 2.2, 0.9, 1.5, '#3d5073', '#26344e', '#2e3f5c');
+    box(sofa, 5.8, 6.2, 0.95, 2.2, 0.9, 1.5, '#3d5073', '#26344e', '#2e3f5c');
+    var table = el('g', {}, fuG);
+    box(table, 3.6, 5.2, 3.4, 4.8, 0, 0.45, '#2a241c', '#16130e', '#1e1913');
+    box(table, 3.5, 5.3, 3.3, 4.9, 0.45, 0.6, '#c9a14a', '#8c6d28', '#a58333');
+    var lamp = el('g', {}, fuG);
+    var lb = P(7.9, 1.0, 0), lt = P(7.9, 1.0, 4.0);
+    el('circle', { cx: lt[0].toFixed(1), cy: (lt[1] - 14).toFixed(1), r: 62, fill: 'url(#bd-glow)' }, lamp);
+    el('path', { d: 'M' + lb[0].toFixed(1) + ' ' + lb[1].toFixed(1) + ' L' + lt[0].toFixed(1) + ' ' + lt[1].toFixed(1), stroke: '#b8923a', 'stroke-width': 3, 'stroke-linecap': 'round', fill: 'none' }, lamp);
+    el('path', { d: 'M' + (lt[0] - 15).toFixed(1) + ' ' + (lt[1] + 2).toFixed(1) + ' L' + (lt[0] - 9).toFixed(1) + ' ' + (lt[1] - 24).toFixed(1) + ' L' + (lt[0] + 9).toFixed(1) + ' ' + (lt[1] - 24).toFixed(1) + ' L' + (lt[0] + 15).toFixed(1) + ' ' + (lt[1] + 2).toFixed(1) + ' Z', fill: '#f1e3bd', stroke: '#b8923a', 'stroke-width': 1.2 }, lamp);
+    el('ellipse', { cx: lb[0].toFixed(1), cy: lb[1].toFixed(1), rx: 12, ry: 4, fill: '#2a241c' }, lamp);
+
+    // 1. schiță / plan (deasupra, linii aurii)
+    var skE = el('g', {}, scene), skF = el('g', {}, scene), skD = el('g', {}, scene);
+    var GOLD = '#d4af37', skEl = [], skFl = [], skDl = [];
+    skEl.push(line(skE, pathOf(FL, true), GOLD, 1.8));
+    [[P(0, 0, 0), P(0, 0, H)], [P(W, 0, 0), P(W, 0, H)], [P(0, D, 0), P(0, D, H)], [P(0, 0, H), P(W, 0, H)], [P(0, 0, H), P(0, D, H)]].forEach(function (s) { skEl.push(line(skE, pathOf(s), GOLD, 1.8)); });
+    skEl.push(line(skE, pathOf(WR(3.6, 6.1, 1.6, 5.0), true), GOLD, 1.4));
+    skEl.push(line(skE, pathOf(WL(5.9, 7.7, 0, 4.5), true), GOLD, 1.4));
+    skFl.push(line(skF, pathOf(floorRect(2.2, 6.2, 0.4, 2.2, 0), true), GOLD, 1.2, { 'stroke-dasharray': '1 1' }));
+    skFl.push(line(skF, pathOf(floorRect(3.6, 5.2, 3.4, 4.8, 0), true), GOLD, 1.2));
+    skFl.push(line(skF, pathOf(floorRect(2.0, 7.0, 2.6, 6.8, 0), true), GOLD, 1.2));
+    function dim(a, b, label, dx, dy) {
+      skDl.push(line(skD, pathOf([a, b]), 'rgba(239,232,216,.85)', 1.2));
+      var m = [(a[0] + b[0]) / 2 + dx, (a[1] + b[1]) / 2 + dy];
+      var t = el('text', { x: m[0].toFixed(1), y: m[1].toFixed(1), fill: '#efe8d8', 'font-size': 13, 'font-family': 'IBM Plex Mono, monospace', 'text-anchor': 'middle' }, skD);
+      t.textContent = label; skDl.push(t);
+    }
+    dim(P(0, D + 1.1, 0), P(W, D + 1.1, 0), 'L', -16, 16);
+    dim(P(W + 1.1, 0, 0), P(W + 1.1, D, 0), 'l', 16, 16);
+    dim(P(-0.2, D + 1.1, 0), P(-0.2, D + 1.1, H), 'h', -14, 4);
+
+    // HUD + listă
+    var steps = $$('#bd-steps li'), hudN = $('#bd-hud-n'), hudT = $('#bd-hud-t'), status = $('#bd-status'), meter = $('#bd-meter');
+    var render = $('#bd-render'), rimg = $('#bd-render img');
+    var NAMES = steps.map(function (li) { return li.getAttribute('data-name'); });
+    var curIdx = -1, lastT = -1;
+
+    function set(T) {
+      T = clamp(T, 0, 7);
+      if (Math.abs(T - lastT) < 0.0004) return;
+      lastT = T;
+      var s1 = seg(T, -0.12, 1), s2 = seg(T, 1, 2), s3 = seg(T, 2, 3), s4 = seg(T, 3, 4), s5 = seg(T, 4, 5), s6 = seg(T, 5, 6), s7 = seg(T, 6, 7);
+      var n;
+      // schiță
+      skEl.forEach(function (e, ix) { draw(e, stag(s1, ix, skEl.length, 0.7)); });
+      skFl.forEach(function (e, ix) { draw(e, stag(seg(T, 0.2, 1), ix, skFl.length, 0.6)); });
+      skDl.forEach(function (e, ix) { if (e.tagName === 'text') op(e, seg(T, 0.6, 1)); else draw(e, stag(seg(T, 0.3, 1), ix, skDl.length, 0.5)); });
+      op(skE, (1 - 0.62 * seg(T, 1.1, 1.8)) * (1 - 0.4 * seg(T, 5.3, 5.9)));
+      op(skF, 1 - seg(T, 5.3, 5.7));
+      op(skD, 1 - seg(T, 1.8, 2.5));
+      // armătură
+      n = rb.length;
+      rb.forEach(function (e, ix) { draw(e, stag(s2, ix, n, 0.8)); });
+      ties.forEach(function (e, ix) { op(e, stag(s2, ix, ties.length, 0.6) > 0.98 ? 1 : 0); });
+      op(rbG, (T < 1 ? 0 : 1) * (1 - seg(T, 2.3, 3.25)));
+      // beton
+      var f1 = eio(seg(T, 2, 2.5)), f2 = eio(seg(T, 2.45, 3));
+      op(cnG, T > 2 ? 1 : 0);
+      cnF.setAttribute('points', f1 > 0 ? pts([P(0, 0, 0), P(W * f1, 0, 0), P(W * f1, D, 0), P(0, D, 0)]) : '');
+      function wavy(wallPts, along) {
+        var top = [], m = 14;
+        for (var a = m; a >= 0; a--) {
+          var u = a / m, z = clamp(H * f2 + Math.sin(u * 9 + f2 * 8) * 0.22 * (1 - f2) * (f2 > 0 ? 1 : 0), 0, H);
+          top.push(along === 'L' ? P(0, D * u, z) : P(W * u, 0, z));
+        }
+        return wallPts.concat(top);
+      }
+      cnL.setAttribute('points', f2 > 0 ? pts(wavy([P(0, 0, 0), P(0, D, 0)], 'L')) : '');
+      cnR.setAttribute('points', f2 > 0 ? pts(wavy([P(0, 0, 0), P(W, 0, 0)], 'R')) : '');
+      var drop = f2 > 0.02 ? P(0.4, 0.4, H * f2) : P(W * f1 * 0.9 + 0.3, D * 0.55, 0);
+      var pOp = seg(T, 2.0, 2.12) * (1 - seg(T, 2.9, 3.0));
+      op(pour, pOp);
+      pipe.setAttribute('d', 'M' + (drop[0] + 230).toFixed(1) + ' 8 L' + (drop[0] + 54).toFixed(1) + ' ' + (drop[1] - 132).toFixed(1));
+      spout.setAttribute('points', pts([[drop[0] + 36, drop[1] - 140], [drop[0] + 72, drop[1] - 140], [drop[0] + 58, drop[1] - 112], [drop[0] + 50, drop[1] - 112]]));
+      stream.setAttribute('x1', (drop[0] + 54).toFixed(1)); stream.setAttribute('y1', (drop[1] - 110).toFixed(1));
+      stream.setAttribute('x2', drop[0].toFixed(1)); stream.setAttribute('y2', drop[1].toFixed(1));
+      stream.setAttribute('stroke-dashoffset', (-T * 90).toFixed(1));
+      splash.setAttribute('cx', drop[0].toFixed(1)); splash.setAttribute('cy', drop[1].toFixed(1));
+      // șpăcluire
+      op(plG, T > 3 ? 1 : 0);
+      function bandPoly(wall, i, loc) {
+        var y0 = i * D / NB, y1 = (i + 1) * D / NB, zt = H * loc, sk = DL * (zt / H), a = Math.min(D, y1 + sk), b = Math.min(D, y0 + sk);
+        var pp = wall === 'L' ? [P(0, y0, 0), P(0, y1, 0), P(0, a, zt), P(0, b, zt)] : [P(y0 * W / D, 0, 0), P(y1 * W / D, 0, 0), P(Math.min(W, a * W / D), 0, zt), P(Math.min(W, b * W / D), 0, zt)];
+        return pts(pp);
+      }
+      var actL = -1, actR = -1;
+      for (i = 0; i < NB; i++) {
+        var lL = stag(s4, i, NB, 0.85), lR = stag(seg(T, 3.15, 4), i, NB, 0.8);
+        bandsL[i].setAttribute('points', lL > 0.002 ? bandPoly('L', i, lL) : '');
+        bandsR[i].setAttribute('points', lR > 0.002 ? bandPoly('R', i, lR) : '');
+        if (lL > 0.002 && lL < 0.995) actL = i;
+        if (lR > 0.002 && lR < 0.995) actR = i;
+      }
+      function trowel(e, wall, act) {
+        if (act < 0) { e.setAttribute('points', ''); return; }
+        var loc = stag(wall === 'L' ? s4 : seg(T, 3.15, 4), act, NB, wall === 'L' ? 0.85 : 0.8), z = H * loc, ym = (act + 0.5) * D / NB + DL * loc;
+        var q = wall === 'L'
+          ? [P(0, ym - 0.9, z), P(0, ym + 0.9, z), P(0, ym + 0.9, z + 0.28), P(0, ym - 0.9, z + 0.28)]
+          : [P((ym - 0.9) * W / D, 0, z), P((ym + 0.9) * W / D, 0, z), P((ym + 0.9) * W / D, 0, z + 0.28), P((ym - 0.9) * W / D, 0, z + 0.28)];
+        e.setAttribute('points', pts(q));
+      }
+      trowel(trL, 'L', actL); trowel(trR, 'R', actR);
+      // pardoseală
+      op(flG, T > 4 ? 1 : 0);
+      n = planks.length;
+      planks.forEach(function (e, ix) {
+        var l = stag(s5, ix, n, 0.9), ee = eio(l), sh = (1 - ee) * 46;
+        e.setAttribute('transform', 'translate(' + (sh * 0.866).toFixed(1) + ',' + (sh * 0.5).toFixed(1) + ')');
+        e.setAttribute('opacity', ee.toFixed(3));
+        e.style.visibility = l <= 0.001 ? 'hidden' : 'visible';
+      });
+      // finisaje
+      op(fnG, T > 5 ? 1 : 0);
+      var pl = eio(seg(T, 5, 5.55)), pr = eio(seg(T, 5.15, 5.7));
+      paintL.setAttribute('points', pl > 0.002 ? pts([P(0, 0, 0), P(0, D * pl, 0), P(0, D * pl, H), P(0, 0, H)]) : '');
+      paintR.setAttribute('points', pr > 0.002 ? pts([P(0, 0, 0), P(W * pr, 0, 0), P(W * pr, 0, H), P(0, 0, H)]) : '');
+      var rl = P(0, D * pl, 0), rl2 = P(0, D * pl, H * 0.9);
+      roller.setAttribute('x1', rl[0].toFixed(1)); roller.setAttribute('y1', (rl[1] - 30).toFixed(1)); roller.setAttribute('x2', rl2[0].toFixed(1)); roller.setAttribute('y2', rl2[1].toFixed(1));
+      op(roller, pl > 0.01 && pl < 0.99 ? 0.9 : 0);
+      op(panel, seg(T, 5.5, 5.8)); op(win, seg(T, 5.25, 5.6));
+      molds.forEach(function (e, ix) { draw(e, stag(seg(T, 5.4, 5.85), ix, molds.length, 0.5)); });
+      var sk = eio(seg(T, 5.35, 5.8));
+      skirtL.setAttribute('points', sk > 0.002 ? pts([P(0, 0, 0), P(0, D * sk, 0), P(0, D * sk, 0.36), P(0, 0, 0.36)]) : '');
+      skirtR.setAttribute('points', sk > 0.002 ? pts([P(0, 0, 0), P(W * sk, 0, 0), P(W * sk, 0, 0.36), P(0, 0, 0.36)]) : '');
+      // mobilier: cade pe loc, pe rând
+      function drop2(g, a, b) { var l = eio(seg(T, a, b)); g.setAttribute('transform', 'translate(0,' + (-(1 - l) * 30).toFixed(1) + ')'); op(g, l); }
+      drop2(rug, 5.3, 5.62); drop2(sofa, 5.5, 5.85); drop2(table, 5.75, 5.95); drop2(lamp, 5.85, 6.0);
+      // randare finală
+      op(scene, 1 - seg(T, 6.05, 6.65));
+      var r = eio(seg(T, 6.05, 6.9));
+      render.style.clipPath = 'inset(' + ((1 - r) * 100).toFixed(2) + '% 0 0 0)';
+      render.style.opacity = r > 0.002 ? 1 : 0;
+      // HUD + listă
+      var idx = clamp(Math.floor(T), 0, 6);
+      if (idx !== curIdx) {
+        curIdx = idx;
+        steps.forEach(function (li, i2) { li.classList.toggle('on', i2 === idx); li.classList.toggle('done', i2 < idx); });
+        hudN.textContent = 'Etapa ' + pad(idx + 1) + ' / 07'; hudT.textContent = NAMES[idx];
+        status.textContent = 'Etapa ' + pad(idx + 1) + ' / 07 · ' + NAMES[idx];
+      }
+      meter.style.transform = 'scaleX(' + (T / 7).toFixed(4) + ')';
+    }
+    set(0);
+    return { set: set, steps: steps };
+  })();
 
   var gallery = null;
   function tick() {
@@ -753,19 +979,9 @@ ${Rt(s)}`),this.program=t.createProgram(),t.attachShader(this.program,p),t.attac
     var m = prog(st.manifesto);
     sv('--manifesto-wipe', (clamp((m - 0.08) / 0.8, 0, 1) * 100).toFixed(2) + '%');
     sv('--manifesto-scale', (1 + 0.05 * m).toFixed(4));
-    var r = clamp((prog(st.rail) - 0.06) / 0.88, 0, 1);
-    sv('--rail-x', (-r * railOverflow).toFixed(1) + 'px');
-    sv('--rail-progress', r.toFixed(4));
     var g = prog(st.gallery);
     if (gallery) gallery.setProgress(clamp((g - 0.05) / 0.9, 0, 1));
-    var k = prog(st.packet), e = easeOut(clamp(k / 0.2, 0, 1));
-    sv('--packet-alpha', e.toFixed(3));
-    sv('--packet-enter', (38 * (1 - e)).toFixed(1) + 'px');
-    sv('--packet-scale', (0.78 + 0.22 * e).toFixed(4));
-    sv('--packet-cut', clamp((k - 0.8) / 0.17, 0, 1).toFixed(3));
-    sv('--packet-meter', k.toFixed(4));
-    sv('--packet-copy-x', (28 - 40 * k).toFixed(1) + 'px');
-    setPhase(k < 0.2 ? 0 : Math.min(4, 1 + Math.floor((k - 0.2) / 0.2)));
+    build.set(clamp((prog(st.build) - 0.03) / 0.94, 0, 1) * 7);
     var s = prog(st.season);
     sv('--season-y', (-4 + 8 * s).toFixed(2) + '%');
     sv('--season-scale', (1.1 - 0.045 * s).toFixed(4));
@@ -774,8 +990,19 @@ ${Rt(s)}`),this.program=t.createProgram(),t.attachShader(this.program,p),t.attac
   }
   var ticking = false;
   function onScroll() { if (!ticking) { ticking = true; requestAnimationFrame(tick); } }
-  if (reduce) { setPhase(4); setChap(0); cues.forEach(function (c) { c.classList.add('on'); }); chaps.forEach(function (c) { c.classList.add('on'); }); }
+  if (reduce) { setChap(0); chaps.forEach(function (c) { c.classList.add('on'); }); build.set(7); }
   else { window.addEventListener('scroll', onScroll, { passive: true }); window.addEventListener('resize', onScroll); tick(); }
+
+  /* ---------- procesul: click pe etapă ---------- */
+  function goStage(i) {
+    if (reduce) { build.set(i + 0.999); return; }
+    var r = st.build.getBoundingClientRect(), range = r.height - window.innerHeight;
+    window.scrollTo({ top: r.top + window.scrollY + range * (0.03 + 0.94 * ((i + 0.5) / 7)), behavior: 'smooth' });
+  }
+  build.steps.forEach(function (li, i) {
+    li.addEventListener('click', function () { goStage(i); });
+    li.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); goStage(i); } });
+  });
 
   /* ---------- galerie circulară (WebGL) + rezervă ---------- */
   var gEl = $('#gallery');
